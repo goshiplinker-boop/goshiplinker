@@ -59,6 +59,7 @@
                             <th>Weight Slab (Kg)</th>
                             <th>Base Freight (₹)</th>
                             <th>Additional Freight (₹)</th>
+                            <th>Fuel Surcharge %</th>
                             <th>RTO Freight (₹)</th>
                             <th>COD Charge (₹)</th>
                             <th>COD %</th>
@@ -77,6 +78,7 @@
                                 <td>{{ $rateCard->weight_slab_kg }}</td>
                                 <td>{{ $rateCard->base_freight_forward }}</td>
                                 <td>{{ $rateCard->additional_freight }}</td>
+                                <td>{{ $rateCard->fuel_surcharge }}</td>
                                 <td>{{ $rateCard->rto_freight }}</td>
                                 <td>{{ $rateCard->cod_charge }}</td>
                                 <td>{{ $rateCard->cod_percentage }}</td>

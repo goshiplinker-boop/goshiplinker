@@ -89,26 +89,37 @@
                 </div>
                 <div class="row mb-3">   
                     <div class="col-md-6">
+                        <label class="form-label">Fuel Surcharge %</label>
+                        <input type="number"  name="fuel_surcharge"
+                            class="form-control"
+                            value="{{ old('fuel_surcharge', $courierRateCard->fuel_surcharge)?? '0' }}" >
+                    </div>
+                    <div class="col-md-6">
                         <label class="form-label">RTO Freight (₹)</label>
                         <input type="number" step="0.01" name="rto_freight"
                             class="form-control"
                             value="{{ old('rto_freight', $courierRateCard->rto_freight) }}" required>
                     </div>
-                     <div class="col-md-6">
+                    
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-md-6">
                         <label class="form-label">COD Charge (₹)</label>
                         <input type="number" step="0.01" name="cod_charge"
                             class="form-control"
                             value="{{ old('cod_charge', $courierRateCard->cod_charge) }}" required>
                     </div>
-                </div>
-
-                <div class="row mb-3">
                     <div class="col-md-6">
                         <label class="form-label">COD Percentage</label>
                         <input type="number" step="0.01" name="cod_percentage"
                             class="form-control"
                             value="{{ old('cod_percentage', $courierRateCard->cod_percentage) }}" required>
                     </div>
+                    
+                    
+                </div>
+                <div class="row mb-3">
                     <div class="col-md-6">
                         <label class="form-label">Delivery SLA</label>
                         <select name="delivery_sla" class="form-select" required>
@@ -121,9 +132,6 @@
                             @endforeach
                         </select>
                     </div> 
-                    
-                </div>
-                <div class="row mb-3">
                     <div class="col-md-6">
                         <label class="form-label d-block">COD Allowed</label>
                         <div class="form-check form-check-inline">
@@ -139,7 +147,10 @@
                             <label class="form-check-label" for="cod_no">No</label>
                         </div>
                     </div>
-                    <div class="col-md-6">
+                   
+                </div>
+                <div class="row mb-3"> 
+                     <div class="col-md-6">
                         <label class="form-label">Sorting</label>
                         <input type="numeric" name="sort_order"  class="form-control" value="{{ old('sort_order', $courierRateCard->sort_order) }}" required>
                     </div>
