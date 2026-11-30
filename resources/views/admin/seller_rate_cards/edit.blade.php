@@ -106,6 +106,12 @@
                     </div>
                 </div>
                 <div class="row mb-3">   
+                     <div class="col-md-6">
+                        <label class="form-label">Fuel Surcharge %</label>
+                        <input type="number" name="fuel_surcharge"
+                            class="form-control"
+                            value="{{ old('fuel_surcharge', $SellerRateCard->fuel_surcharge?? 0)}}" >
+                    </div>
                     <div class="col-md-6">
                         <label class="form-label">RTO Freight (₹)</label>
                         <input type="number" step="0.01" name="rto_freight"
