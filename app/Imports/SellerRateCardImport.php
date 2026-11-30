@@ -35,7 +35,7 @@ class SellerRateCardImport implements ToModel, WithHeadingRow, WithValidation, S
             ],
             'base_freight_forwardrs' => ['required', 'numeric'],
             'additional_freightrs'   => ['required', 'numeric'],
-            'fuel_surcharge'       => ['nullable', 'numeric'],
+            'fuel_surcharge_percentage'       => ['nullable', 'numeric'],
             'rto_freightrs'          => ['required', 'numeric'],
             'cod_chargers'           => ['required', 'numeric'],
             'cod_percentage'       => ['required', 'numeric'],
@@ -76,7 +76,7 @@ class SellerRateCardImport implements ToModel, WithHeadingRow, WithValidation, S
             [
                 'base_freight_forward' => $row['base_freight_forwardrs'],
                 'additional_freight'   => $row['additional_freightrs'],
-                'fuel_surcharge'       => $row['fuel_surchargers'] ?? 0,
+                'fuel_surcharge'       => $row['fuel_surcharge_percentage'] ?? 0,
                 'rto_freight'          => $row['rto_freightrs'],
                 'cod_charge'           => $row['cod_chargers'],
                 'cod_percentage'       => $row['cod_percentage'],
