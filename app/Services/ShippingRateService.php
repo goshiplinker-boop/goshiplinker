@@ -72,6 +72,10 @@ class ShippingRateService
             $total += $codcharges;
             
         }
+        if($slab->fuel_surcharge>0){
+            $fuel_surcharge = ($amount * $slab->fuel_surcharge) / 100;
+            $total += $fuel_surcharge;
+        }
         $delivery_sla = $slab->delivery_sla??'';
         if($total>0){
            $total += $total*0.18;
@@ -83,6 +87,7 @@ class ShippingRateService
             'chargeable_weight' => $chargeableWeight,
             'delivery_sla' => $delivery_sla,
             'zone' => $zone,
+            'fuel_surcharge' => $slab->fuel_surcharge ?? 0,
             'shipping_cost' => round($total, 2),
             'cod_charge' => round($codcharges, 2)
         ];
