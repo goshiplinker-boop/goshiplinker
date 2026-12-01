@@ -437,7 +437,7 @@ class OrderController extends Controller
     {
         $counts = [
             "new" => 0, "readytoship" => 0, "manifested" => 0,"shipped" => 0,
-            "int" => 0, "del" => 0, "all" => 0
+            "int" => 0, "ofd" => 0, "del" => 0, "all" => 0
         ];
 
         // Count orders by status_code
@@ -468,7 +468,7 @@ class OrderController extends Controller
             ->leftJoin('shipment_info as si', 'si.order_id', '=', 'o.id')
             ->leftJoin('order_courier_responses as ocr', 'ocr.order_id', '=', 'si.order_id')
             ->where('o.company_id', $companyId)
-            ->whereIn('si.current_status', ['INT', 'DEL'])
+            ->whereIn('si.current_status', ['OFD','INT', 'DEL'])
             ->whereNull('o.deleted_at');
             $shipmentCounts =  $this->applyFilters($shipmentCounts, $filters,$tab)
             ->groupBy('si.current_status')
