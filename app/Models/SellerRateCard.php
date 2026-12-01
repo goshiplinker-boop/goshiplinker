@@ -15,6 +15,7 @@ class SellerRateCard extends Model
         'weight_slab_kg',
         'base_freight_forward',
         'additional_freight',
+        'fuel_surcharge',
         'rto_freight',
         'cod_charge',
         'cod_percentage',
