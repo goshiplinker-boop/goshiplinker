@@ -73,7 +73,7 @@ class CourierRateCardController extends Controller
             ],
             'base_freight_forward' => ['required', 'numeric'],
             'additional_freight'   => ['required', 'numeric'],
-            'fuel_surcharge'       => ['required', 'numeric'],
+            'fuel_surcharge'       => ['nullable', 'numeric'],
             'rto_freight'          => ['required', 'numeric'],
             'cod_charge'           => ['required', 'numeric'],
             'cod_percentage'       => ['required', 'numeric'],
