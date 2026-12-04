@@ -32,9 +32,27 @@ class ShippingRateCalculaterController extends Controller
     public function showRateCalculator()
     {
         $role_id = session('role_id')??2;
-        $company_id = ($role_id==1)?session('company_id'):session('parent_company_id');
+        $company_id = session('company_id')??0;
+        $parent_company_id = session('parent_company_id')??0;
         $companies = Company::with('user')->where('parent_id',$company_id)->where('status',1)->get();
-        $couriers  = Courier::where('status',1)->where('company_id',$company_id)->get();
+        if($role_id==1){
+            $couriers = DB::table('courier_settings')
+            ->where('status', 1)
+            ->where('company_id', $company_id)          
+            ->get();
+        }else{
+            $couriers = CourierSetting::with('sellersCouriers')
+            ->where('status', 1)
+            ->where('company_id', $parent_company_id)
+            ->whereHas('sellersCouriers', function ($q) use ($company_id) {
+                $q->where('seller_courier_status', 1)
+                ->where('main_courier_status', 1)
+                ->where('company_id', $company_id); 
+            })
+            ->get();
+        }
+       
+            
         return view('seller.couriers.shipping_rate_calculater.rate_calculator', compact('companies', 'couriers','role_id'));
     }
     public function compareCouriers(Request $request)

@@ -73,7 +73,7 @@ class ShippingRateService
             
         }
         if($slab->fuel_surcharge>0){
-            $fuel_surcharge = ($amount * $slab->fuel_surcharge) / 100;
+            $fuel_surcharge = ($total * $slab->fuel_surcharge) / 100;
             $total += $fuel_surcharge;
         }
         $delivery_sla = $slab->delivery_sla??'';

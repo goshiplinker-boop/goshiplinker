@@ -118,7 +118,7 @@
                                 <select class="form-select" id="courier_id" name="courier_id">
                                     <option value="">Any Courier</option>
                                     @foreach($couriers as $courier)
-                                        <option value="{{ $courier->id }}" {{ old('courier_id') == $courier->id ? 'selected' : '' }}>{{ $courier->name }}</option>
+                                        <option value="{{ $courier->courier_id }}" {{ old('courier_id') == $courier->courier_id ? 'selected' : '' }}>{{ $courier->courier_title }}</option>
                                     @endforeach
                                 </select>
                             </div>
