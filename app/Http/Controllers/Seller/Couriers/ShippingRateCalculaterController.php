@@ -10,6 +10,7 @@ use App\Models\Courier;
 use App\Models\SellersCourier;
 use App\Models\Order;
 use App\Models\CourierSetting;
+use Illuminate\Support\Facades\DB;
 
 class ShippingRateCalculaterController extends Controller
 {
