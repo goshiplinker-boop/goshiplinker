@@ -9,6 +9,7 @@ use App\Models\Company;
 use App\Models\Courier;
 use App\Models\SellersCourier;
 use App\Models\Order;
+use App\Models\CourierSetting;
 
 class ShippingRateCalculaterController extends Controller
 {
