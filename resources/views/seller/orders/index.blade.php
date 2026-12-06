@@ -23,7 +23,7 @@
                 <li><a class="dropdown-item" id="createOrderBtn"><i class="bi bi-plus"></i> {{__('message.orders.test_orders')}}</a></li>
                 @endif
             </ul>
-            <a class="btn btn-primary btn-sm" id="syncOrders" href="{{ route('syncOrders', ['companyId' => $company_id, 'syncType' => 'manual']) }}"><i class="bi bi-arrow-repeat"></i> {{__('message.orders.sync')}}</a>
+             <a class="btn btn-primary btn-sm" id="syncOrders" href="{{ route('syncOrders', ['companyId' => $company_id, 'syncType' => 'manual','days' => 2,'vendor_order_id'=>0]) }}"><i class="bi bi-arrow-repeat"></i> {{__('message.orders.sync')}}</a>
         </div>
     </x-slot>
     <x-slot name="main">

@@ -6,10 +6,13 @@ use Illuminate\Support\Facades\Http;
 use App\Models\OrderLog;
 use App\Models\ShipmentInfo;
 use App\Services\OrderLogService;
+use App\Models\ChannelSetting;
+use Carbon\Carbon;
 class ShopifyGraphQLService
 {
     public function query($shop, $accessToken, $query, $variables = [])
     {
+        $accessToken = $this->getValidAccessToken($shop, $accessToken);
         $response = Http::withHeaders([
             'X-Shopify-Access-Token' => $accessToken,
             'Content-Type' => 'application/json',
@@ -23,6 +26,7 @@ class ShopifyGraphQLService
 
     public function createWebhook($shop, $accessToken, $topic, $callbackUrl)
     {
+        
         $query = <<<'GRAPHQL'
             mutation webhookSubscriptionCreate($topic: WebhookSubscriptionTopic!, $callbackUrl: URL!) {
                 webhookSubscriptionCreate(topic: $topic, webhookSubscription: {callbackUrl: $callbackUrl, format: JSON}) {
@@ -41,38 +45,37 @@ class ShopifyGraphQLService
             'topic' => $topic,
             'callbackUrl' => $callbackUrl,
         ];
-
         return $this->query($shop, $accessToken, $query, $variables);
     }
     public function getWebhooks($shop, $accessToken)
     {
-        $url = "https://{$shop}/admin/api/graphql.json";
+        $accessToken = $this->getValidAccessToken($shop, $accessToken);
+        $url = "https://{$shop}/admin/api/".env('SHOPIFY_API_VERSION')."/graphql.json";
         
         $query = <<<GQL
-        {
-            webhooks(first: 10) {
-                edges {
+            query {
+                webhookSubscriptions(first: 20) {
+                    edges {
                     node {
                         id
                         topic
-                        address
+                    }
                     }
                 }
             }
-        }
         GQL;
 
         $response = Http::withHeaders([
             'X-Shopify-Access-Token' => $accessToken,
             'Content-Type' => 'application/json',
         ])->post($url, ['query' => $query]);
-
         return $response->json();
     }
 
     public function deleteWebhook($shop, $accessToken, $webhookId)
     {
-        $url = "https://{$shop}/admin/api/graphql.json";
+        $accessToken = $this->getValidAccessToken($shop, $accessToken);
+        $url = "https://{$shop}/admin/api/".env('SHOPIFY_API_VERSION')."/graphql.json";
         
         $query = <<<GQL
         mutation {
@@ -91,6 +94,7 @@ class ShopifyGraphQLService
     }
     public function fetchOrders($shopDomain, $accessToken, $query)
     {
+        $accessToken = $this->getValidAccessToken($shopDomain, $accessToken);
         $response = Http::withHeaders([
             'X-Shopify-Access-Token' => $accessToken,
         ])->post("https://{$shopDomain}/admin/api/2024-10/graphql.json", [
@@ -334,8 +338,9 @@ class ShopifyGraphQLService
     }
     public function fulfillOrder($fulfillmentOrder,$trackingInfo,$shopUrl,$shopifyAccessToken)
     {   
+        $shopifyAccessToken = $this->getValidAccessToken($shopUrl,$shopifyAccessToken);
        
-       $endpoint = "https://{$shopUrl}/admin/api/2024-01/graphql.json";
+        $endpoint = "https://{$shopUrl}/admin/api/2024-01/graphql.json";
 
         $query =  <<<'GRAPHQL'
         mutation CreateFulfillment($fulfillment: FulfillmentV2Input!) {
@@ -373,7 +378,7 @@ class ShopifyGraphQLService
                 'trackingInfo' => [
                    'number' => $trackingInfo['number'],
                     'url' => $trackingInfo['url'],
-                    'company' => $trackingInfo['company'],
+                    'company' => ucwords(str_replace('_', ' ', $trackingInfo['company'])),
                 ],
                 'notifyCustomer'=>$trackingInfo['notify_customer']?true:false,
             ],
@@ -423,6 +428,7 @@ class ShopifyGraphQLService
     }
     public function fetchFulfillmentOrderId($shopUrl,$shopifyAccessToken,$vendor_orderId)
     {   
+        $shopifyAccessToken = $this->getValidAccessToken($shopUrl, $shopifyAccessToken);
         $endpoint = "https://{$shopUrl}/admin/api/2024-01/graphql.json";
         $query = <<<'GRAPHQL'
             query MyQuery($id: ID!) {
@@ -521,6 +527,7 @@ class ShopifyGraphQLService
         return $fulfillOrder;
     }
     public function markPaid($shopUrl,$shopifyAccessToken,$vendor_orderId){
+        $shopifyAccessToken = $this->getValidAccessToken($shopUrl,$shopifyAccessToken);
         $endpoint = "https://{$shopUrl}/admin/api/2024-01/graphql.json";
         $query = <<<'GRAPHQL'
             mutation orderMarkAsPaid($input: OrderMarkAsPaidInput!) {
@@ -599,6 +606,7 @@ class ShopifyGraphQLService
     }
     public function shipmentStatusUpdate($shopDomain,$accessToken,$data=array())
     {
+        $accessToken = $this->getValidAccessToken($shopDomain,$accessToken);
         // GraphQL Mutation
         $query = <<<'GRAPHQL'
         mutation fulfillmentEventCreate($fulfillmentEvent: FulfillmentEventInput!) {
@@ -663,5 +671,161 @@ class ShopifyGraphQLService
         }
         return $res;
     }
+    public function cancelOrder($shopDomain,$accessToken,$shopifyOrderId)
+    {
+        $accessToken = $this->getValidAccessToken($shopDomain,$accessToken);
+        $query = <<<'GRAPHQL'
+        mutation OrderCancel(
+            $orderId: ID!,
+            $reason: OrderCancelReason!,
+            $notifyCustomer: Boolean,
+            $restock: Boolean!
+        ) {
+            orderCancel(
+                orderId: $orderId,
+                reason: $reason,
+                notifyCustomer: $notifyCustomer,
+                restock: $restock
+            ) {
+                job {
+                    id
+                    done
+                }
+
+                orderCancelUserErrors {
+                    field
+                    message
+                    code
+                }
+            }
+        }
+        GRAPHQL;
+
+        $variables = [
+            'orderId' =>'gid://shopify/Order/'.$shopifyOrderId,
+            'reason' => 'CUSTOMER',
+            'notifyCustomer' => true,
+            'restock' => true,
+        ];
+
+        $response = Http::withHeaders([
+            'X-Shopify-Access-Token' => $accessToken,
+            'Content-Type' => 'application/json',
+        ])->post(
+            "https://{$shopDomain}/admin/api/2026-07/graphql.json",
+            [
+                'query' => $query,
+                'variables' => $variables,
+            ]
+        );
+
+        if (!$response->successful()) {
+            \Log::error('Shopify cancel order HTTP error', [
+                'shopify_order_id' => $shopifyOrderId,
+                'status' => $response->status(),
+                'response' => $response->body(),
+            ]);
+
+            return false;
+        }
+
+        $data = $response->json();
+
+        if (!empty($data['errors'])) {
+            \Log::error('Shopify cancel order GraphQL error', [
+                'shopify_order_id' => $shopifyOrderId,
+                'errors' => $data['errors'],
+            ]);
+
+            return false;
+        }
+
+        $userErrors = $data['data']['orderCancel']['orderCancelUserErrors'] ?? [];
+
+        if (!empty($userErrors)) {
+            \Log::error('Shopify order cancellation failed', [
+                'shopify_order_id' => $shopifyOrderId,
+                'errors' => $userErrors,
+            ]);
+
+            return false;
+        }
+
+        return true;
+    }
+
+    public function getValidAccessToken(string $shop,?string $fallbackToken): string {
+        $shop = preg_replace('#^https?://#i', '', trim($shop));
+        $shop = rtrim($shop, '/');
+        $setting = ChannelSetting::where('channel_url', $shop)->first();
+        if (!$setting || empty($setting->refresh_token) || empty($setting->access_token_expires_at)) {
+            if (empty($fallbackToken)) {
+                throw new \RuntimeException(
+                    "Shopify access token is missing for store: {$shop}"
+                );
+            }
+            return $fallbackToken;
+        }
+        // Refresh five minutes before access-token expiry.
+        if (now()->lt(
+            Carbon::parse(
+                $setting->access_token_expires_at
+            )->subMinutes(5)
+        )) {
+            return $setting->secret_key ?: $fallbackToken;
+        }
+        if (
+            $setting->refresh_token_expires_at &&
+            now()->greaterThanOrEqualTo(
+                $setting->refresh_token_expires_at
+            )
+        ) {
+            throw new \RuntimeException(
+                "Shopify refresh token expired. Reconnect store: {$shop}"
+            );
+        }
+        $response = Http::asForm()->post(
+            "https://{$shop}/admin/oauth/access_token",
+            [
+                'client_id' => env('SHOPIFY_API_KEY'),
+                'client_secret' => env('SHOPIFY_API_SECRET'),
+                'grant_type' => 'refresh_token',
+                'refresh_token' => $setting->refresh_token,
+            ]
+        );
+        if (!$response->successful()) {
+            \Log::error('Shopify token refresh failed', [
+                'channel_setting_id' => $setting->id,
+                'status' => $response->status(),
+            ]);
+            throw new \RuntimeException(
+                'Unable to refresh Shopify access token.'
+            );
+        }
+        $data = $response->json();
+        if (
+            empty($data['access_token']) ||
+            empty($data['refresh_token']) ||
+            !isset($data['expires_in'])
+        ) {
+            throw new \RuntimeException(
+                'Shopify returned incomplete token-refresh details.'
+            );
+        }
+
+        $setting->secret_key = $data['access_token'];
+        $setting->refresh_token = $data['refresh_token'];
+        $setting->access_token_expires_at = now()->addSeconds(
+            (int) $data['expires_in']
+        );
+        if (isset($data['refresh_token_expires_in'])) {
+            $setting->refresh_token_expires_at = now()->addSeconds(
+                (int) $data['refresh_token_expires_in']
+            );
+        }
+        $setting->save();
+        return $setting->secret_key;
+    }
+
 
 }

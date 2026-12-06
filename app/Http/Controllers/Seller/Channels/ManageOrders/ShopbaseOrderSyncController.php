@@ -12,10 +12,11 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Http;
 use App\Models\ShipmentInfo;
 use App\Services\OrderLogService;
+use App\Models\BuyerShippingLabelSetting;
 class ShopbaseOrderSyncController extends Controller
 {
    
-    public function syncOrders($companyId=null,$syncType="auto")
+    public function syncOrders($companyId=null,$syncType="auto",$days=2,$vendor_order_id=0)
     {    
         $companyId ??= session('company_id');
         $settings = ChannelSetting::where('company_id', $companyId)
@@ -27,7 +28,7 @@ class ShopbaseOrderSyncController extends Controller
         $responseMessages = [];
         $success =[];
         $errors =[];
-        if($settings){
+        if ($settings->isNotEmpty()) {  
             foreach ($settings as $setting) {
                 try {
                     $alreadyImported = 0;
@@ -52,7 +53,7 @@ class ShopbaseOrderSyncController extends Controller
                      if($syncType=='auto' && $last_order_id){
                         $queryurl = '&since_id='.$last_order_id;
                     }
-                    $min_date = now()->subDays(2)->toDateString();
+                    $min_date = now()->subDays($days)->toDateString();
                     $counturl = "https://{$consumer_key}:{$consumer_secret}@{$shop}/admin/orders/count.json?status=open&fulfillment_status=unshipped&created_at_min=".urlencode($min_date).$queryurl;
                     $response = Http::timeout(120)->withHeaders([
                         'Accept' => 'application/json',
@@ -74,7 +75,7 @@ class ShopbaseOrderSyncController extends Controller
                                         ])
                                         ->get($url);
                                     if (!$response->successful()) {
-                                        $errors[] = $response->json()['errors'] ?? 'Unknown API Error';
+                                        $errors[] =  $setting->channel_title ." ".$response->json()['errors'] ?? 'Unknown API Error';
                                         break;
                                     }                    
                                     $apiResult = $response->json();
@@ -90,11 +91,11 @@ class ShopbaseOrderSyncController extends Controller
                                     $page--;
                                     
                                 } catch (Exception $e) {
-                                    $errors[] = "Error fetching orders from Shopbase: " . $e->getMessage();
+                                    $errors[] = "Error fetching orders from " . $setting->channel_title . ": " . $e->getMessage();
                                     break;
                                 }
                             } while ($page>0);
-                            $success[] =  $orderCount > 0 ? $setting->channel_title ." ".$orderCount." Orders synced successfully." : "No new orders found for $setting->channel_title sync.";
+                            $success[] =  $orderCount > 0 ? $setting->channel_title ." ".$orderCount." Orders synced successfully." : "No new orders found for ".$setting->channel_title;
                             if($updatedOrders>0){
                                 $success[] = $setting->channel_title ." ".$updatedOrders." Orders updated successfully.";
 
@@ -117,13 +118,20 @@ class ShopbaseOrderSyncController extends Controller
     }   
     private function syncOrdersForSetting($shopbaseOrders, $setting, &$orderCount, &$alreadyImported,&$updatedOrders, &$unmappedPaymentCount, $companyId)
     {
+        $other_details = ($setting->other_details)?json_decode($setting->other_details,true):array();
         // Fetch payment mappings for this channel
         $paymentMappings = PaymentMapping::where('company_id', $companyId)
             ->where('channel_id', $setting->channel_id)
             ->get()
-            ->keyBy('gateway_name');
-            
+            ->keyBy('gateway_name');            
+       
         $buyer_invoice_settings = BuyerInvoiceSetting::where('company_id', $companyId)->first();
+        $buyerShippingSettings = BuyerShippingLabelSetting::where("company_id",$companyId)->first();
+        $lablesettings = json_decode(optional($buyerShippingSettings)->extra_details, true);
+        $default_breadth = $lablesettings['breadth']??10;
+        $default_height = $lablesettings['height']??10;
+        $default_length = $lablesettings['length']??10;
+        $default_weight = $lablesettings['weight']??0.10;
         $invoice_type = $buyer_invoice_settings->number_type??'order_number';
         $invoice_prefix = '';
         $invoice_start_from='';
@@ -142,10 +150,15 @@ class ShopbaseOrderSyncController extends Controller
             //     continue;
             // }
             $order['paymentGateway'] = $paymentGateway;
+
             $paymentCode = $orderService->getPaymentMethod($order, $paymentMappings, $unmappedPaymentCount);
             if (!$paymentCode) {
                 continue; // Skip if unmapped payment
             }
+            $order['package_breadth'] = $default_breadth;
+            $order['package_height'] = $default_height;
+            $order['package_length'] = $default_length;
+            $order['package_dead_weight'] = $default_weight;
             $orderFields = $this->mapOrderDetails($order, $setting->channel_id, $paymentCode);
             $orderFields['invoice_type'] = $invoice_type;
             $orderFields['invoice_prefix'] = $invoice_prefix;
@@ -162,7 +175,7 @@ class ShopbaseOrderSyncController extends Controller
                 continue;
             }            
 
-            if ($orderService->shouldSkipOrderBasedOnTags($order, $setting)) {
+            if ($orderService->shouldSkipOrderBasedOnTags($order, $other_details)) {
                 continue;
             }
            
@@ -206,10 +219,10 @@ class ShopbaseOrderSyncController extends Controller
         $post_fields['notes'] = $order['note'];
         $post_fields['invoice_prefix'] = '';
         $post_fields['invoice_number'] = '';
-        $post_fields['package_breadth']  = 10;
-        $post_fields['package_height']  = 10;
-        $post_fields['package_length']  = 10;
-        $post_fields['package_dead_weight'] = ($order['total_weight']>0)?$order['total_weight']:0.05;
+        $post_fields['package_breadth'] = $order['package_breadth'];
+        $post_fields['package_height'] = $order['package_height'];
+        $post_fields['package_length'] = $order['package_length'];
+        $post_fields['package_dead_weight'] = ($order['total_weight']>0)?$order['total_weight']:$order['package_dead_weight'];
         $post_fields['currency_code'] = $order['currency'];
         $post_fields['payment_mode']  = $paymentCode;
         $post_fields['payment_method']  = $payment_method;

@@ -18,6 +18,9 @@ use App\Models\OrderLog;
 use App\Models\OrderProduct;
 use App\Models\CourierMapping;
 use App\Models\PickupLocation;
+use App\Models\BuyerShippingLabelSetting;
+use Carbon\Carbon;
+use App\Models\OrderWebhook;
 class ShopifyOrderSyncController extends Controller
 {
     // public function syncOrders($companyId = 2, $channel_id = 3)
@@ -29,7 +32,7 @@ class ShopifyOrderSyncController extends Controller
     //     ShopifyOrderSyncJob::dispatch($settings->secret_key,$settings->channel_url,$channel_id,$companyId);
     //     return response()->json(['message' => 'Order sync initiated.']);
     // }
-    public function syncOrders($companyId=null,$syncType="auto")
+    public function syncOrders($companyId=null,$syncType="auto",$days=2,$vendor_order_id=0)
     {    
         $companyId ??= session('company_id');
         $settings = ChannelSetting::where('company_id', $companyId)
@@ -44,7 +47,7 @@ class ShopifyOrderSyncController extends Controller
         $responseMessages = [];
         $success =[];
         $errors =[];
-        if($settings){
+        if ($settings->isNotEmpty()) {  
             foreach ($settings as $setting) {
                 // Initialize Shopify GraphQL service and fetch paginated orders
                 $shopifyGraphQLService = new ShopifyGraphQLService();
@@ -55,7 +58,7 @@ class ShopifyOrderSyncController extends Controller
                 $updatedOrders =0;
                 $orderCount = 0;
                 $allOrders = [];
-                $days = now()->subDays(2)->toDateString();
+                $date_from = now()->subDays($days)->toDateString();
                 $last_order_id = 0;
                 if($syncType=='auto'){
                     $latest = Order::where('company_id', $companyId)
@@ -78,9 +81,12 @@ class ShopifyOrderSyncController extends Controller
                     $errors[] = $setting->channel_title . ' — Please create a pickup location before syncing fulfilled orders. <a href="' . route('pickup_locations.index') . '" target="_blank">Click here</a>';
                     break;
                 }               
-                $searchQuery = $order_fetch_status." AND created_at:>=$days";
+                $searchQuery = $order_fetch_status." AND created_at:>=$date_from";
                 if($syncType=='auto' && $last_order_id){
                     $searchQuery .=" AND id:>=$last_order_id";
+                }
+                if($syncType=='webhooks' && $vendor_order_id){
+                    $searchQuery .=" AND id:$vendor_order_id";
                 }
                 do {
                     $response = $shopifyGraphQLService->query(
@@ -93,20 +99,21 @@ class ShopifyOrderSyncController extends Controller
                         ]
                     );
                     if ($response->failed()) {
-                        $errors[] = "Failed to fetch orders from Shopify: " . $response->body();
+                        $errors[] = "Failed to fetch orders from " . $setting->channel_title . ": " . $response->body();
                         
                         if(isset($response['errors'])){
-                            $errors[] = $response['errors'];
+                            $errors[] = $setting->channel_title ." ".$response['errors'];
                         }
                         break;
                     }
                     $orders = $response->json('data.orders.edges');
                     $ordersAfter = $response->json('data.orders.pageInfo.endCursor');
                     $hasNextPage = $response->json('data.orders.pageInfo.hasNextPage');
-                    $this->syncOrdersForSetting($orders, $setting, $orderCount, $alreadyImported,$updatedOrders,$unmappedPaymentCount, $companyId,$unmappedCourierCount,$location_id);
+                    $this->syncOrdersForSetting($orders, $setting, $orderCount, $alreadyImported,$updatedOrders,$unmappedPaymentCount, $companyId,$unmappedCourierCount,$location_id,$syncType);
+                    
                     $allOrders = array_merge($allOrders, $orders);
                 } while ($hasNextPage);  
-                $success[] = $orderCount > 0 ? $setting->channel_title ." ".$orderCount." Orders synced successfully." : "No new orders found for $setting->channel_title sync.";
+                $success[] = $orderCount > 0 ? $setting->channel_title ." ".$orderCount." Orders synced successfully." : "No new orders found for ".$setting->channel_title;
                 if($updatedOrders>0){
                     $success[] = $setting->channel_title ." ".$updatedOrders." Orders updated successfully.";
 
@@ -115,14 +122,14 @@ class ShopifyOrderSyncController extends Controller
             
         }        
         if($errors){
-            $responseMessages['shopify_error'] =implode('; ', $errors);
+            $responseMessages['shopify_error'] =implode('</br> ', $errors);
         }
         if($success){
-            $responseMessages['shopify_success'] =implode('; ', $success);
+            $responseMessages['shopify_success'] =implode('</br> ', $success);
         }
         return redirect()->route('order_list')->with($responseMessages);
     }
-    private function syncOrdersForSetting($shopifyOrders, $setting, &$orderCount, &$alreadyImported,&$updatedOrders, &$unmappedPaymentCount, $companyId,&$unmappedCourierCount,$location_id)
+    private function syncOrdersForSetting($shopifyOrders, $setting, &$orderCount, &$alreadyImported,&$updatedOrders, &$unmappedPaymentCount, $companyId,&$unmappedCourierCount,$location_id,$syncType)
     {
         $other_details = ($setting->other_details)?json_decode($setting->other_details,true):array();
         $order_fetch_status = $other_details['fetch_status']??'';
@@ -142,6 +149,12 @@ class ShopifyOrderSyncController extends Controller
         }
         
         $buyer_invoice_settings = BuyerInvoiceSetting::where('company_id', $companyId)->first();
+        $buyerShippingSettings = BuyerShippingLabelSetting::where("company_id",$companyId)->first();
+        $lablesettings = json_decode(optional($buyerShippingSettings)->extra_details, true);
+        $default_breadth = $lablesettings['breadth']??10;
+        $default_height = $lablesettings['height']??10;
+        $default_length = $lablesettings['length']??10;
+        $default_weight = $lablesettings['weight']??0.10;
         $invoice_type = $buyer_invoice_settings->number_type??'order_number';
         $invoice_prefix = '';
         $invoice_start_from='';
@@ -156,14 +169,12 @@ class ShopifyOrderSyncController extends Controller
             $displayFinancialStatus = $orderNode['displayFinancialStatus']??'';          
             $orderNode['channel_id'] =  $setting->channel_id;
             $orderNode['company_id'] =  $companyId;            
-            $orderNode['paymentGateway'] = $orderNode['paymentGatewayNames'][0] ?? '';
-            // if (!$orderNode['paymentGateway']) {
-            //     continue;
+            // $orderNode['paymentGateway'] = $orderNode['paymentGatewayNames'] ?? [];           
+            // $orderNode['paymentGateway'] = end($orderNode['paymentGateway']);
+            // if($displayFinancialStatus=='PARTIALLY_PAID'){
+            //     $orderNode['paymentGateway'] = $orderNode['paymentGateway']."(partialy paid)";
             // }
-            $orderNode['paymentGateway'] = trim($orderNode['paymentGateway']);
-            if($displayFinancialStatus=='PARTIALLY_PAID'){
-                $orderNode['paymentGateway'] = $orderNode['paymentGateway']."(partialy paid)";
-            }
+            $orderNode['paymentGateway'] = $displayFinancialStatus;
             $paymentCode = $orderService->getPaymentMethod($orderNode, $paymentMappings, $unmappedPaymentCount);
             if (!$paymentCode) {
                 continue; // Skip if unmapped payment
@@ -196,13 +207,27 @@ class ShopifyOrderSyncController extends Controller
                 }
                 $orderNode['fulfillment_details']['courier_id'] = $courier_id;
             }
+            $orderNode['package_breadth'] = $default_breadth;
+            $orderNode['package_height'] = $default_height;
+            $orderNode['package_length'] = $default_length;
+            $orderNode['package_dead_weight'] = $default_weight;
             $orderFields = $this->mapOrderDetails($orderNode, $setting->channel_id, $paymentCode);
             $orderFields['invoice_type'] = $invoice_type;
             $orderFields['invoice_prefix'] = $invoice_prefix;
             $orderFields['invoice_start_from'] = $invoice_start_from;
             $existorder = $orderService->isOrderAlreadyImported($orderFields['vendor_order_number'], $companyId, $setting->channel_id);
             
-            if ($existorder) {                
+            if ($existorder) {  
+                if($syncType=='webhooks'){
+                    $updated = OrderWebhook::where([
+                        'channel_id'       => $setting->channel_id,
+                        'channel_order_id' => $orderFields['vendor_order_id'],
+                        'webhook_type'     => 'ORDERS_CREATE',
+                    ])->update([
+                        'order_id' => $existorder['id'],
+                        'status'   => OrderWebhook::STATUS_SUCCESS,
+                    ]);
+                }              
                 $pull_update_orders = $other_details['pull_update_orders']??0;
                 if($existorder->status_code=='N' && $pull_update_orders){
                     $orderService->updateOrderAddress($existorder,$orderFields);
@@ -212,7 +237,7 @@ class ShopifyOrderSyncController extends Controller
                 $alreadyImported++;
                 continue;
             }
-            if ($orderService->shouldSkipOrderBasedOnTags($orderNode, $setting)) {
+            if ($orderService->shouldSkipOrderBasedOnTags($orderNode, $other_details)) {
                 continue;
             }
             $fulfillment_details = $orderFields['fulfillment_details']??[];
@@ -225,6 +250,16 @@ class ShopifyOrderSyncController extends Controller
             $createdOrder = $orderService->createOrder($orderFields, $companyId);
 
             if (isset($createdOrder['id'])) {
+                if($syncType=='webhooks'){
+                   $updated = OrderWebhook::where([
+                        'channel_id'       => $setting->channel_id,
+                        'channel_order_id' => $orderFields['vendor_order_id'],
+                        'webhook_type'     => 'ORDERS_CREATE',
+                    ])->update([
+                        'order_id' => $createdOrder['id'],
+                        'status'   => OrderWebhook::STATUS_SUCCESS,
+                    ]);
+                }
                 $orderCount++;
             }
         }
@@ -236,7 +271,7 @@ class ShopifyOrderSyncController extends Controller
     {  
         $vendor_order_id = basename($order['id']);
         $payment_method = $order['paymentGatewayNames'][0] ?? null;
-        $create_at = (new \DateTime($order['createdAt']))->format('Y-m-d H:i:s');
+        $create_at = Carbon::parse($order['createdAt'])->setTimezone('Asia/Kolkata')->format('Y-m-d H:i:s');
         $billingAddress = (!empty($order['billingAddress']))?$order['billingAddress']:array();
         $shippingAddress = (!empty($order['shippingAddress']))?$order['shippingAddress']:array();
         $billingAddressMatchesShippingAddress = $order['billingAddressMatchesShippingAddress'];      
@@ -246,6 +281,22 @@ class ShopifyOrderSyncController extends Controller
         $saddress2 = $shippingAddress['address2']??'';   
         $b_complete_address = $baddress1.' '.$baddress2;
         $s_complete_address = $saddress1.' '.$saddress2;
+        $phone = $order['phone']??"43234444444"; 
+        $b_phone = $billingAddress['phone']??'';
+        $s_phone = $shippingAddress['phone']??'';
+        if(empty($b_phone) && !empty($s_phone)){
+            $b_phone = $s_phone;
+
+        }
+        if(empty($s_phone) && !empty($b_phone)){
+            $s_phone = $b_phone;
+        }
+        if(empty($b_phone) && empty($s_phone)){
+            $b_phone = $phone;
+            $s_phone = $phone;
+
+        }
+
         $customer = $order['customer'];
         $tags = $order['tags']??'';
         $tags = is_array($tags)?implode(',',$tags):$tags;
@@ -256,15 +307,15 @@ class ShopifyOrderSyncController extends Controller
         $post_fields['channel_order_date'] = $create_at;
         $post_fields['fullname']  = $customer['displayName']??'';
         $post_fields['email'] = $order['email'];
-        $post_fields['phone_number'] = $order['phone']??"43234444444";           
+        $post_fields['phone_number'] = $phone;           
         $post_fields['order_tags'] = $tags;
         $post_fields['notes'] = $order['note'];
         $post_fields['invoice_prefix'] = '';
         $post_fields['invoice_number'] = '';
-        $post_fields['package_breadth']  = 10;
-        $post_fields['package_height']  = 10;
-        $post_fields['package_length']  = 10;
-        $post_fields['package_dead_weight'] = ($order['totalWeight']>0)?$order['totalWeight']/1000:0.05;
+        $post_fields['package_breadth'] = $order['package_breadth'];
+        $post_fields['package_height'] = $order['package_height'];
+        $post_fields['package_length'] = $order['package_length'];
+        $post_fields['package_dead_weight'] = ($order['totalWeight']>0)?$order['totalWeight']/1000:$order['package_dead_weight'];
         $post_fields['currency_code'] = $order['currencyCode'];
         $post_fields['payment_mode']  = $paymentCode;
         $post_fields['payment_method']  = $payment_method;        
@@ -274,7 +325,7 @@ class ShopifyOrderSyncController extends Controller
         $post_fields['b_company'] = $billingAddress['company']??'';
         $post_fields['b_complete_address']  = trim($b_complete_address);           
         $post_fields['b_zipcode'] = $billingAddress['zip']??'';
-        $post_fields['b_phone'] = $billingAddress['phone']??'';
+        $post_fields['b_phone'] = $b_phone;
         $post_fields['b_city'] = $billingAddress['city']??'';
         $post_fields['b_landmark'] = null;
         $post_fields['b_state_code'] = $billingAddress['provinceCode']??'';
@@ -284,7 +335,7 @@ class ShopifyOrderSyncController extends Controller
         $post_fields['s_company'] = $shippingAddress['company']??'';
         $post_fields['s_complete_address']  = trim($s_complete_address);           
         $post_fields['s_zipcode'] = $shippingAddress['zip']??'';
-        $post_fields['s_phone'] = $shippingAddress['phone']??'';
+        $post_fields['s_phone'] = $s_phone;
         $post_fields['s_city'] = $shippingAddress['city']??'';
         $post_fields['s_landmark'] = null;
         $post_fields['s_state_code'] = $shippingAddress['provinceCode']??'';
@@ -393,11 +444,15 @@ class ShopifyOrderSyncController extends Controller
         $shopUrl =$channel_settings->channel_url;
         $other_details =$channel_settings->other_details;
         $other_details = ($other_details)?json_decode($other_details,true):array();
-        $notify_customer = $other_details['notify_customer']??false;
+        $notify_customer = $other_details['notify_customer']??true;
         $vendor_order_id = $trackingInfo['vendor_order_id'];
         $trackingLinks = json_decode(env('TRACKING_LINKS', '{}'), true);
         $tracking_url = $trackingLinks[$trackingInfo['courier_code']] ?? null;
         $tracking_company = ucfirst($trackingInfo['courier_code']);
+        $aggrigation_couriers = config('app.aggrigation_couriers');
+        if(in_array($trackingInfo['courier_code'], $aggrigation_couriers)){
+            $tracking_company = $trackingInfo['courier_response_name']??$tracking_company;
+        }
         $order_id = $trackingInfo['order_id'];
         $website_domain = $trackingInfo['website_domain'] ?? '';
         if (!empty($website_domain)) {
@@ -423,8 +478,8 @@ class ShopifyOrderSyncController extends Controller
                 }                
                 $orderLog = new OrderLogService();
                 $orderLog->createLog(
-                    $trackingInfo['order_id'],
                     $trackingInfo['company_id'],
+                    $trackingInfo['order_id'],                    
                     $trackingInfo['vendor_order_id'],
                     'fulfillment',
                     json_encode($fulfillOrder['request']),
@@ -451,8 +506,8 @@ class ShopifyOrderSyncController extends Controller
                 ->update(['fulfillment_status'=>3]);
                 $orderLog = new OrderLogService();
                 $orderLog->createLog(
-                $trackingInfo['order_id'],
                 $trackingInfo['company_id'],
+                $trackingInfo['order_id'],                
                 $trackingInfo['vendor_order_id'],
                 'fulfillment',
                 null,

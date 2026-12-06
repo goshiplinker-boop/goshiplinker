@@ -35,7 +35,7 @@
             ];
         }
 
-        public function syncAllOrders($companyId,$syncType)
+        public function syncAllOrders($companyId,$syncType,$days,$vendor_order_id)
         {
             $messages = ['success' => [], 'error' => []];
 
@@ -52,7 +52,7 @@
             // ── 2. Run each channel sync ──────────────────────────────────────────
             foreach ($this->channels as $key => $controller) {
                 try {
-                    $response = $controller->syncOrders($companyId,$syncType);
+                    $response = $controller->syncOrders($companyId,$syncType,$days,$vendor_order_id);
                     // Pull success / error flashes that each controller may set
                     $success = $response->getSession()->get("{$key}_success");
                     $error   = $response->getSession()->get("{$key}_error");
@@ -66,11 +66,11 @@
             }
 
             // ── 3. Optional: persist a log entry ──────────────────────────────────
-            Log::info('Order sync finished', [
-                'company_id' => $companyId,
-                'success'    => $messages['success'],
-                'error'      => $messages['error'],
-            ]);
+            // Log::info('Order sync finished', [
+            //     'company_id' => $companyId,
+            //     'success'    => $messages['success'],
+            //     'error'      => $messages['error'],
+            // ]);
 
             return $messages;
         }

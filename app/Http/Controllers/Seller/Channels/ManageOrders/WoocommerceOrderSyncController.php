@@ -10,12 +10,13 @@ use App\Models\ChannelSetting;
 use App\Models\PaymentMapping;
 use App\Models\Order;
 use App\Models\BuyerInvoiceSetting;
+use App\Models\BuyerShippingLabelSetting;
 use Illuminate\Support\Facades\Log;
 use Exception;
 
 class WoocommerceOrderSyncController extends Controller
 {
-    public function syncOrders($companyId=null,$syncType="auto")
+    public function syncOrders($companyId=null,$syncType="auto",$days=2,$vendor_order_id=0)
     {
         $companyId ??= session('company_id');
         $settings = ChannelSetting::where('company_id', $companyId)
@@ -26,7 +27,7 @@ class WoocommerceOrderSyncController extends Controller
         $responseMessages = [];
         $success = [];
         $errors = [];
-        if($settings){
+        if ($settings->isNotEmpty()) {  
             foreach ($settings as $setting) {
                 try {
                     $unmappedPaymentCount = 0;
@@ -38,14 +39,13 @@ class WoocommerceOrderSyncController extends Controller
                     $consumer_secret = $setting->secret_key;
                     $order_status = 'pending,processing';
                     $options = ['version' => 'wc/v3'];
-                    $woocommerce = new Client($url, $consumer_key, $consumer_secret, $options);
-                    $daysAgo = 500;
-                    $mindate = (new \DateTime())->sub(new \DateInterval("P{$daysAgo}D"))->format('Y-m-d\TH:i:s');
+                    $woocommerce = new Client($url, $consumer_key, $consumer_secret, $options);                    
+                    $mindate = (new \DateTime())->sub(new \DateInterval("P{$days}D"))->format('Y-m-d\TH:i:s');
                     $page = 1;
                     $perPage = 100;
                     $allOrders = [];
                     do {
-                        try {
+                        try {                            
                             $orders = $woocommerce->get('orders', [
                                 'status' => $order_status,
                                 'after' => $mindate,
@@ -62,11 +62,11 @@ class WoocommerceOrderSyncController extends Controller
                             $allOrders = array_merge($allOrders, $orders);
                             $page++;
                         } catch (Exception $e) {
-                            $errors[] = "Error fetching orders from WooCommerce: " . $e->getMessage();
+                            $errors[] = "Error fetching orders from  ".$setting->channel_title . ": " . $e->getMessage();
                             break;
                         }
                     } while (count($orders) === $perPage);
-                    $success[] =  $orderCount > 0 ? $setting->channel_title ." ".$orderCount." Orders synced successfully." : "No new orders found for $setting->channel_title sync.";
+                    $success[] =  $orderCount > 0 ? $setting->channel_title ." ".$orderCount." Orders synced successfully." : "No new orders found for ".$setting->channel_title;
                     if($updatedOrders>0){
                         $success[] = $setting->channel_title ." ".$updatedOrders." Orders updated successfully.";    
                     }
@@ -88,12 +88,26 @@ class WoocommerceOrderSyncController extends Controller
 
     private function syncOrdersForSetting($orders, $setting, &$orderCount, &$alreadyImported,&$updatedOrders, &$unmappedPaymentCount, $companyId)
     {
+        $url = $setting->channel_url;
+        $consumer_key = $setting->client_id;
+        $consumer_secret = $setting->secret_key;
+        $options = ['version' => 'wc/v3'];
+        $woocommerce = new Client($url, $consumer_key, $consumer_secret, $options);  
+        
+       
+        $other_details = ($setting->other_details)?json_decode($setting->other_details,true):array();
         $paymentMappings = PaymentMapping::where('company_id', $companyId)
             ->where('channel_id', $setting->channel_id)
             ->get()
             ->keyBy('gateway_name');
         
         $buyer_invoice_settings = BuyerInvoiceSetting::where('company_id', $companyId)->first();
+        $buyerShippingSettings = BuyerShippingLabelSetting::where("company_id",$companyId)->first();
+        $lablesettings = json_decode(optional($buyerShippingSettings)->extra_details, true);
+        $default_breadth = $lablesettings['breadth']??10;
+        $default_height = $lablesettings['height']??10;
+        $default_length = $lablesettings['length']??10;
+        $default_weight = $lablesettings['weight']??0.10;
         $invoice_type = $buyer_invoice_settings->number_type??'order_number';
         $invoice_prefix = '';
         $invoice_start_from='';
@@ -109,19 +123,36 @@ class WoocommerceOrderSyncController extends Controller
                 if (isset($orderNode['line_items']) && empty($orderNode['line_items'])) {
                     continue;
                 }
+                $weight = 0;
+                $length = 0;
+                $width = 0;
+                $height = 0;
+                foreach($orderNode['line_items'] as $lk=> $lineItem){                    
+                    $productId = $lineItem->product_id;
+                    $product = $woocommerce->get('products/' . $productId);
+                    $qty = $lineItem->quantity??1;
+                    $item_weight = (float) (($product->weight ?? 0)*$qty);
+                    $weight += $item_weight;
+                    if($lk==0){
+                        $length = (float) ($product->dimensions->length ?? 0);
+                        $width  = (float) ($product->dimensions->width ?? 0);
+                        $height = (float) ($product->dimensions->height ?? 0);
 
+                    }
+                }               
                 $orderNode['channel_id'] = $setting->channel_id;
                 $orderNode['company_id'] = $companyId;
                 $paymentGateway = $orderNode['payment_method_title'] ?? '';
-                // if (!$paymentGateway) {
-                //     continue;
-                // }
                 $orderNode['paymentGateway'] = $paymentGateway;
                 $paymentCode = $orderService->getPaymentMethod($orderNode, $paymentMappings, $unmappedPaymentCount);
 
                 if (!$paymentCode) {
                     continue; // Skip if unmapped payment
                 }
+                $orderNode['package_breadth'] = $width?:$default_breadth;
+                $orderNode['package_height'] = $height?:$default_height;
+                $orderNode['package_length'] = $length?:$default_length;
+                $orderNode['package_dead_weight'] = $weight?:$default_weight;
                 $orderFields = $this->mapOrderDetails($orderNode, $setting->channel_id, $paymentCode);
                 $orderFields['invoice_type'] = $invoice_type;
                 $orderFields['invoice_prefix'] = $invoice_prefix;
@@ -137,7 +168,7 @@ class WoocommerceOrderSyncController extends Controller
                     continue;
                 }
 
-                if ($orderService->shouldSkipOrderBasedOnTags($orderNode, $setting)) {
+                if ($orderService->shouldSkipOrderBasedOnTags($orderNode, $other_details)) {
                     continue;
                 }
                
@@ -178,10 +209,10 @@ class WoocommerceOrderSyncController extends Controller
             $post_fields['phone_number'] =$b_phone??$s_phone;  
             $post_fields['order_tags'] = $order['tags']??'';
             $post_fields['notes'] = $order['customer_note'];
-            $post_fields['package_breadth']  = 10;
-            $post_fields['package_height']  = 10;
-            $post_fields['package_length']  = 10;
-            $post_fields['package_dead_weight'] =0.05;
+            $post_fields['package_breadth'] = $order['package_breadth'];
+            $post_fields['package_height'] = $order['package_height'];
+            $post_fields['package_length'] = $order['package_length'];
+            $post_fields['package_dead_weight'] = $order['package_dead_weight'];
             $post_fields['currency_code'] = $order['currency'];
             $post_fields['payment_mode']  = $paymentCode;
             $post_fields['payment_method']  = $payment_method;
@@ -189,7 +220,7 @@ class WoocommerceOrderSyncController extends Controller
             //Billing address
             $post_fields['b_fullname'] = $b_fullname;
             $post_fields['b_company'] = $billingAddress['company'];
-            $post_fields['b_complete_address']  = trim($billingAddress['address_1'].' '.$billingAddress['address_1']);         
+            $post_fields['b_complete_address']  = trim($billingAddress['address_1'].' '.$billingAddress['address_2']);         
             $post_fields['b_zipcode'] = $billingAddress['postcode'];
             $post_fields['b_phone'] = $billingAddress['phone'];
             $post_fields['b_city'] = $billingAddress['city'];
@@ -199,7 +230,7 @@ class WoocommerceOrderSyncController extends Controller
             //Shipping address
             $post_fields['s_fullname'] = $s_fullname;
             $post_fields['s_company'] = $shippingAddress['company'];
-            $post_fields['s_complete_address']  = trim($shippingAddress['address_1'].' '.$shippingAddress['address_1']);   
+            $post_fields['s_complete_address']  = trim($shippingAddress['address_1'].' '.$shippingAddress['address_2']);   
             $post_fields['s_zipcode'] = $shippingAddress['postcode'];
             $post_fields['s_phone'] = $shippingAddress['phone'];
             $post_fields['s_city'] = $shippingAddress['city'];
