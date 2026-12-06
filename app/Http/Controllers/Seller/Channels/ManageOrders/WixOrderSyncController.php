@@ -13,10 +13,12 @@ use Illuminate\Support\Facades\Log;
 use App\Models\ShipmentInfo;
 use App\Services\OrderLogService;
 use App\Models\OrderLog;
+use App\Models\BuyerShippingLabelSetting;
+use App\Models\OrderProduct;
 class WixOrderSyncController extends Controller
 {
     
-    public function syncOrders($companyId = null,$syncType="auto")
+    public function syncOrders($companyId = null,$syncType="auto",$days=2,$vendor_order_id=0)
     {
         $companyId ??= session('company_id');
 
@@ -37,7 +39,7 @@ class WixOrderSyncController extends Controller
                 $updatedOrders = 0;
                 $orderCount = 0;
                 $allOrders = [];
-                $minDate = now()->subDays(2)->startOfDay()->setTimezone('UTC')->format('Y-m-d\TH:i:s.v\Z');
+                $minDate = now()->subDays($days)->startOfDay()->setTimezone('UTC')->format('Y-m-d\TH:i:s.v\Z');
                 $baseUrl = 'https://www.wixapis.com/ecom/v1/orders/search';
 
                 // You should ideally store and retrieve access token per store
@@ -104,7 +106,7 @@ class WixOrderSyncController extends Controller
                 if ($orderCount > 0) {
                     $successMessages[] = "{$setting->channel_title}: {$orderCount} orders synced successfully.";
                 } else {
-                    $successMessages[] = "{$setting->channel_title}: No new orders found for sync.";
+                    $successMessages[] = "{$setting->channel_title}: No new orders found.";
                 }
 
                 if ($updatedOrders > 0) {
@@ -134,6 +136,12 @@ class WixOrderSyncController extends Controller
             ->keyBy('gateway_name');
             
         $buyer_invoice_settings = BuyerInvoiceSetting::where('company_id', $companyId)->first();
+        $buyerShippingSettings = BuyerShippingLabelSetting::where("company_id",$companyId)->first();
+        $lablesettings = json_decode(optional($buyerShippingSettings)->extra_details, true);
+        $default_breadth = $lablesettings['breadth']??10;
+        $default_height = $lablesettings['height']??10;
+        $default_length = $lablesettings['length']??10;
+        $default_weight = $lablesettings['weight']??0.10;
         $invoice_type = $buyer_invoice_settings->number_type??'order_number';
         $invoice_prefix = '';
         $invoice_start_from='';
@@ -154,6 +162,10 @@ class WixOrderSyncController extends Controller
             if (!$paymentCode) {
                 continue; // Skip if unmapped payment
             }
+            $orderData['package_breadth'] = $default_breadth;
+            $orderData['package_height'] = $default_height;
+            $orderData['package_length'] = $default_length;
+            $orderData['package_dead_weight'] = $default_weight;
             $orderFields = $this->mapOrderDetails($orderData, $setting->channel_id, $paymentCode);
             $orderFields['invoice_type'] = $invoice_type;
             $orderFields['invoice_prefix'] = $invoice_prefix;
@@ -238,10 +250,10 @@ class WixOrderSyncController extends Controller
             'notes'               => '',
             'invoice_prefix'      => '',
             'invoice_number'      => '',
-            'package_breadth'     => 10,
-            'package_height'      => 10,
-            'package_length'      => 10,
-            'package_dead_weight' => 0.05,
+            'package_breadth'     => $order['package_breadth'],
+            'package_height'      => $order['package_height'],
+            'package_length'      => $order['package_length'],
+            'package_dead_weight' => $order['package_dead_weight'],
             'currency_code'       => $order['currency'] ?? '',
             'payment_mode'        => $paymentCode,
             'payment_method'      => $payment_method,
@@ -279,8 +291,8 @@ class WixOrderSyncController extends Controller
             $tax_rate = (isset($taxLines['taxRate']))?$taxLines['taxRate']:0;
             $tax_amount = (isset($taxLines['totalTax']['amount']))?$taxLines['totalTax']['amount']:0;
             $order_products['product_name'] = $item['productName']['original']??'';
-            $order_products['sku'] = $item['physicalProperties']['sku']?:"";
-            $order_products['line_item_id'] = null;
+            $order_products['sku'] = $item['physicalProperties']['sku']??"";
+            $order_products['line_item_id'] = $item['id']??NULL;
             $order_products['unit_price'] = $item['lineItemPrice']['amount']??0;
             $order_products['quantity'] = $item['quantity'];
             $order_products['discount'] = $item['totalDiscount']['amount']??0;
@@ -386,6 +398,75 @@ class WixOrderSyncController extends Controller
         $post_fields['order_totals'] = $order_totals; 
         return $post_fields;
     
+    }
+    public function fulfillOrder($setting,$trackingInfo)
+    {   
+        
+        $other_details = ($setting->other_details)?json_decode($setting->other_details):[];
+        $accessToken = $other_details->access_token ?? null;
+        $expire_at = $other_details->token_expires_at ?? null;
+        if($expire_at <= date('Y-m-d H:i:s')){
+            $setting = app(\App\Services\WixOAuthService::class)->createAccessToken($setting);
+            $other_details = ($setting->other_details)?json_decode($setting->other_details):[];
+            $accessToken = $other_details->access_token ?? null;
+        }
+        
+        $vendor_order_id = $trackingInfo['vendor_order_id'];
+        $trackingLinks = json_decode(env('TRACKING_LINKS', '{}'), true);
+        $tracking_url = $trackingLinks[$trackingInfo['courier_code']] ?? null;
+        $tracking_company = ucfirst($trackingInfo['courier_code']);
+        $aggrigation_couriers = config('app.aggrigation_couriers');
+        if(in_array($trackingInfo['courier_code'], $aggrigation_couriers)){
+            $tracking_company = $trackingInfo['courier_response_name']??$tracking_company;
+        }
+        $order_id = $trackingInfo['order_id'];
+        $website_domain = $trackingInfo['website_domain'] ?? '';
+        if (!empty($website_domain)) {
+            $tracking_url = rtrim(env('APP_URL'), '/') . '/' . trim($website_domain, '/') . '/track/'.$trackingInfo['tracking_number'];
+        }
+        $trackingInfo = [
+            'company_id' => $trackingInfo['company_id'],
+            'order_id' => $trackingInfo['order_id'],
+            'vendor_order_id' => $trackingInfo['vendor_order_id'],
+            'number' => $trackingInfo['tracking_number'],            
+            'url' => $tracking_url,
+            'company' => $tracking_company,
+        ];
+        ShipmentInfo::where('order_id',$order_id)->update(['fulfillment_status'=>2]);
+        // Dispatch the job
+        try {
+            
+            $order_product = OrderProduct::where('order_id', $trackingInfo['order_id'])
+                ->pluck('quantity', 'line_item_id')
+                ->toArray();
+            $trackingInfo['line_items'] = $order_product;
+            // Step 2: Fulfill the Order
+            $fulfillmentId = app(\App\Services\WixOAuthService::class)->fulfillOrder($trackingInfo,$accessToken);
+            if(!empty($fulfillmentId)){
+                $updatestatus=1;  
+                $fulfillmentId = basename($fulfillmentId);
+                OrderProduct::where('order_id', $trackingInfo['order_id'])->update(['fulfillment_id' => $fulfillmentId]);
+            }                
+            
+            ShipmentInfo::where('order_id',$trackingInfo['order_id'])
+                    ->update(['fulfillment_status'=>$updatestatus]);
+
+        } catch (\Exception $e) {
+            ShipmentInfo::where('order_id',$trackingInfo['order_id'])
+                ->update(['fulfillment_status'=>3]);
+                $orderLog = new OrderLogService();
+                $orderLog->createLog(
+                $trackingInfo['company_id'],
+                $trackingInfo['order_id'],                
+                $trackingInfo['vendor_order_id'],
+                'fulfillment',
+                null,
+                json_encode([$e->getMessage()]),
+                false
+            );
+        }
+
+        return response()->json(['message' => 'Fulfillment process started.']);
     }
    
 

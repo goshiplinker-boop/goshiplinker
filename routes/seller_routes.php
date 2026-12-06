@@ -115,8 +115,7 @@ Route::group(['prefix' => 'seller', 'middleware' => ['isSeller']], function () {
 
         Route::get('/', [ChannelListController::class, 'channelList'])->name('channels_list');
 
-        Route::get('/ordersSync/{companyId?}/{syncType?}', [OrderSyncController::class, 'syncAllOrders'])
-            ->name('syncOrders');
+        Route::get('/ordersSync/{companyId?}/{syncType?}/{days?}/{vendor_order_id?}', [OrderSyncController::class, 'syncAllOrders'])->name('syncOrders');
 
         // ALL CHANNEL ROUTES VIA CONFIG
         foreach (config('channels') as $slug => $controller) {

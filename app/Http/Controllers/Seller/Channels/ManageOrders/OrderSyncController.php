@@ -15,11 +15,11 @@ class OrderSyncController extends Controller
         $this->orderSyncService = $orderSyncService;
     }
 
-    public function syncAllOrders($companyId = null,$syncType="auto")
+    public function syncAllOrders($companyId = null,$syncType="auto",$days=2,$vendor_order_id=0)
     {
         $companyId ??= session('company_id');
         try {
-            $responseMessages = $this->orderSyncService->syncAllOrders($companyId,$syncType);
+            $responseMessages = $this->orderSyncService->syncAllOrders($companyId,$syncType,$days,$vendor_order_id);
 
             // Web request: session() exists
             if (app()->runningInConsole() === false && session()->has('company_id')) {

@@ -17,6 +17,7 @@ use App\Http\Controllers\Seller\Channels\ManageOrders\ShopifyOrderSyncController
 use Picqer\Barcode\BarcodeGeneratorPNG;
 use Barryvdh\DomPDF\Facade\Pdf;
 use App\Models\ChannelSetting;
+use App\Jobs\PickupOrderJob;
 class ManifestController extends Controller
 {
     public function create(Request $request)
@@ -37,6 +38,7 @@ class ManifestController extends Controller
             ->join("orders as o", "o.id", "=", "si.order_id")
             ->join("couriers as co", "co.id", "=", "si.courier_id")
             ->leftJoin("channels as ch", "ch.id", "=", "o.channel_id")
+            ->leftJoin("order_courier_responses as ocr", "ocr.order_id", "=", "o.id")
             ->leftJoin("manage_tracking_page as mtp", "mtp.company_id", "=", "si.company_id")
             ->whereIn("si.order_id", $order_ids)
             ->where("si.manifest_created", 0)
@@ -57,9 +59,11 @@ class ManifestController extends Controller
                 "si.pickedup_location_id",
                 "o.channel_id",
                 "co.name as courier_title",
+                "co.parent_id as courier_parent_id",
                 "ch.name as channel_name",
                 "ch.parent_id",
-                "mtp.website_domain"
+                "mtp.website_domain",
+                "ocr.courier_name as courier_response_name",
             ])
             ->get();
 
@@ -68,6 +72,7 @@ class ManifestController extends Controller
             return;
         }
         $shopifyOrders = [];
+        $wixOrders = [];
         $manifestOrders = [];
         $orderIds = [];
         foreach ($orders as $order) {
@@ -79,11 +84,24 @@ class ManifestController extends Controller
                     "courier_id" => $order->courier_id,
                     "tracking_number" => $order->tracking_id,
                     "courier" => $order->courier_title,
+                    "courier_response_name" => $order->courier_response_name??'',
                     "channel_code" => strtolower($order->channel_name),
                     "website_domain" => $order->website_domain?:'',
                 ];
-            }
-            
+            }  
+            if($order->parent_id==6){
+                $wixOrders[$order->channel_id][$order->courier_id][] = [
+                    "order_id" => $order->order_id,
+                    "company_id" => $order->company_id,
+                    "vendor_order_id" => $order->vendor_order_id,
+                    "courier_id" => $order->courier_id,
+                    "tracking_number" => $order->tracking_id,
+                    "courier" => $order->courier_title,
+                    "courier_response_name" => $order->courier_response_name??'',
+                    "channel_code" => strtolower($order->channel_name),
+                    "website_domain" => $order->website_domain?:'',
+                ];
+            }            
             $manifestOrders[$order->company_id][$order->courier_id][
                 $order->payment_mode
             ][$order->pickedup_location_id][$order->order_id] = [
@@ -91,6 +109,7 @@ class ManifestController extends Controller
                 "vendor_order_id" => $order->vendor_order_id,
                 "tracking_number" => $order->tracking_id,
                 "courier" => $order->courier_title,
+                "courier_parent_id" => $order->courier_parent_id,
                 "channel_code" => strtolower($order->channel_name),
                 "channel_id" => $order->channel_id,
             ];
@@ -110,6 +129,7 @@ class ManifestController extends Controller
                             $pickupOrders
                             as $pickupLocationId => $allOrders
                         ) {
+                            $sm_courier_id=0;
                             // Create a new manifest
                             $manifestId = DB::table("manifests")->insertGetId([
                                 "courier_id" => $courierId,
@@ -128,6 +148,7 @@ class ManifestController extends Controller
 
                             foreach ($allOrdersChunks as $chunk) {
                                 foreach ($chunk as $order) {
+                                    $sm_courier_id = $order['courier_parent_id']??0;
                                     $insertManifestOrder[] = [
                                         "manifest_id" => $manifestId,
                                         "order_id" => $order["order_id"],
@@ -150,6 +171,19 @@ class ManifestController extends Controller
                                 DB::table("manifest_orders")->insert(
                                     $insertManifestOrder
                                 );
+                            }
+                            if($sm_courier_id==21 || $sm_courier_id==3){                                
+                                $jobData = [
+                                    "company_id" => $companyId,
+                                    "manifest_id" => $manifestId,
+                                    "courier_id" => $courierId,
+                                    
+                                ];
+                                if($sm_courier_id==3){
+                                    $jobData['pickup_location_id'] = $pickupLocationId;
+                                }
+                                PickupOrderJob::dispatch($jobData);                            
+
                             }
                         }
                     }
@@ -177,11 +211,32 @@ class ManifestController extends Controller
                             $courier_id
                         )->first();
                         foreach ($shopifyOrder as $trackingInfo) {
-                            $trackingInfo["courier_code"] =
-                                $courier_settings->courier_code;
+                            $trackingInfo["courier_code"] = $courier_settings->courier_code;
                                 $shopifyController->fulfillOrder(
                                     $channel_settings,
                                     $trackingInfo
+                                );
+                        }
+                    }
+                }
+            }  
+            if($wixOrders){
+                foreach ($wixOrders as $wix_channel_id => $wixOrdeedata) {
+                    $channel_settings = ChannelSetting::WHERE(
+                        "channel_id",
+                        $wix_channel_id
+                    )->first();
+                    $wixController = new WixOrderSyncController();
+                    foreach ($wixOrdeedata as $wix_courier_id => $wixOrder) {
+                        $courier_settings = CourierSetting::WHERE(
+                            "courier_id",
+                            $wix_courier_id
+                        )->first();
+                        foreach ($wixOrder as $wixTrackingInfo) {
+                            $wixTrackingInfo["courier_code"] =$courier_settings->courier_code;
+                                $wixController->fulfillOrder(
+                                    $channel_settings,
+                                    $wixTrackingInfo
                                 );
                         }
                     }
