@@ -14,11 +14,11 @@
             <table class="table table-borderless table-thead-bordered table-nowrap table-align-middle card-table">
                <thead class="thead-light">
                   <tr>
-                     <th>
+                     <!-- <th>
                         <div class="form-check">
                            <input class="form-check-input" type="checkbox" value="" id="datatableCheckAll">
                         </div>
-                     </th>
+                     </th> -->
                      <th class="table-column-ps-0">Order Number</th>
                      <th>Sale Channel</th>
                      <th>Request Data</th>
@@ -29,17 +29,17 @@
                <tbody>
                   @foreach ($orders as $order)
                   <tr>
-                     <td class="table-column-pe-0">
+                     <!-- <td class="table-column-pe-0">
                         <div class="form-check">
                            <input type="checkbox" class="form-check-input ordersCheck1" id="ordersCheck1_{{ $order->id }}" value="{{ $order->id }}">
                            <label class="form-check-label" for="ordersCheck1_{{ $order->id }}"></label>
                         </div>
-                     </td>
+                     </td> -->
                      <td>{{ $order->id }}</td>
                      <td>{{ $order->channelSetting->channel_title ?? 'Not available' }}</td>
                      <td>{{ is_array(optional($order->orderLogs)->response) ? implode(', ', optional($order->orderLogs)->response) : optional($order->orderLogs)->response ?? 'Null' }}</td>
                      <td>{{ is_array(optional($order->orderLogs)->payload) ? implode(', ', optional($order->orderLogs)->payload) : optional($order->orderLogs)->payload ?? 'Null' }}</td>
-                     <td><a href="#" class="btn btn-primary btn-sm">Fulfill</a></td>
+                     <td><a href="{{ route('fulfilled_orders', $order->id) }}" class="btn btn-primary btn-sm">Fulfill</a></td>
                   </tr>
                   @endforeach
                </tbody>

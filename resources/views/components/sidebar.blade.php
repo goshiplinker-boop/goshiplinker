@@ -59,7 +59,85 @@
                                 <span class="nav-link-title">{{__('message.sidebar.orders')}}</span>
                             </a>
                         </div>
+                                                <div class="nav-item">
+                            <a class="nav-link @if(Request::segment(2) == 'vas') active @else collapsed @endif"
+                                href="{{ route('rto_score') }}" data-placement="left">
+                                <i class="bi bi-exclamation-triangle nav-icon"></i>
+                                <span class="nav-link-title">RTO Score<span class="badge bg-info rounded-pill ms-1">New</span></span>
+                            </a>
+                        </div>
+                        <div class="nav-item">
+                            <a class="nav-link @if(Request::segment(2) == 'ndr') active @else collapsed @endif"
+                                href="{{ route('seller.ndr_orders_list') }}" data-placement="left">
+                                <i class="bi bi-flag nav-icon"></i>
+                                <span class="nav-link-title">NDR<span class="badge bg-info rounded-pill ms-1">New</span><span class="badge bg-danger rounded-pill ms-1">Beta</span></span>
+                            </a>
+                        </div>
                         <!-- Collapse -->
+                            <div class="nav-item">
+                                <a class="nav-link dropdown-toggle  @if(Request::segment(2) == 'notifications' && Request::segment(4) != 'wallet_history') active @endif "
+                                    href="#" role="button" data-bs-toggle="collapse"
+                                    data-bs-target="#navbarNotifications" aria-expanded="false"
+                                    aria-controls="navbarNotifications">
+                                    <i class="bi-bell nav-icon"></i>
+                                    <span class="nav-link-title">Notifications</span>
+                                </a>
+                                <div id="navbarNotifications" data-bs-parent="#navbarVerticalMenu" class="nav-collapse collapse  @if(Request::segment(4) != 'wallet_history' && (
+                                    Request::segment(3) == 'whatsapp' || Request::segment(3) == 'sms' || Request::segment(3) == 'email')) show @endif">
+                                    <div id="navbarNotificationsMenu">
+                                        <div class="nav-item">
+                                            <a class="nav-link dropdown-toggle  @if(Request::segment(3) == 'whatsapp'  && Request::segment(4) != 'wallet_history') active @endif "
+                                                href="#" role="button" data-bs-toggle="collapse"
+                                                data-bs-target="#navbarVerticalMenuPagesWhatsappNotificationsMenu" aria-expanded="false"
+                                                aria-controls="navbarVerticalMenuPagesWhatsappNotificationsMenu">
+                                                <i class="bi-whatsapp nav-icon"></i>Whatsapp                                       
+                                            </a>
+                                        </div>    
+                                    </div>                                        
+                                    <div id="navbarVerticalMenuPagesWhatsappNotificationsMenu" data-bs-parent="#navbarNotificationsMenu" class="nav-collapse collapse  @if(Request::segment(3) == 'whatsapp') show @endif">
+                                       
+                                        <a class="nav-link @if(Request::segment(4) == 'business_profile') active @else collapsed @endif" href="{{ route('business_profiles') }}">Meta Profile</a>
+                                       
+                                        <a class="nav-link @if(Request::segment(3) == 'whatsapp' && Request::segment(4) != 'whatsapp_notifications' && Request::segment(4) != 'business_profile' && Request::segment(4) != 'wallet_history') active @else collapsed @endif" href="{{ route('whatsapp_list') }}">Templates</a>
+                                        
+                                        <a class="nav-link @if(Request::segment(4) == 'whatsapp_notifications') active @else collapsed @endif" href="{{ route('whatsapp_index') }}">History</a>
+                                                                              
+                                    </div>
+                                    <div class="nav-item">                                    
+                                        <a class="nav-link dropdown-toggle  @if(Request::segment(3) == 'email') active @endif "
+                                            href="#" role="button" data-bs-toggle="collapse"
+                                            data-bs-target="#navbarVerticalMenuPagesEmailNotificationsMenu" aria-expanded="false"
+                                            aria-controls="navbarVerticalMenuPagesEmailNotificationsMenu">
+                                            <i class="bi-envelope-open nav-icon"></i>Email
+                                        </a>
+                                    </div>                                                
+                                    <div id="navbarVerticalMenuPagesEmailNotificationsMenu" data-bs-parent="#navbarNotificationsMenu" class="nav-collapse collapse  @if(
+                                        Request::segment(3) == 'email') show @endif">
+                                        <a class="nav-link @if(Request::segment(3) == 'email' && Request::segment(4) != 'smtp') active @else collapsed @endif" href="{{ route('notification_list') }}">Templates</a>
+                                        @if(Request::segment(1)=='admin')
+                                        <a class="nav-link @if(Request::segment(4) == 'smtp') active @else collapsed @endif" href="{{ route('smtp_settings') }}">SMTP</a>
+                                        @endif                                        
+                                    </div>
+                                    <div class="nav-item">                                      
+                                        <a class="nav-link dropdown-toggle  @if(Request::segment(3) == 'sms') active @endif "
+                                            href="#navbarVerticalMenuPagesSmsNotificationsMenu" role="button" data-bs-toggle="collapse"
+                                            data-bs-target="#navbarVerticalMenuPagesSmsNotificationsMenu" aria-expanded="false"
+                                            aria-controls="navbarVerticalMenuPagesSmsNotificationsMenu">
+                                            <i class="bi-chat-text nav-icon"></i>SMS
+                                        </a>
+                                    </div>
+                                     <div id="navbarVerticalMenuPagesSmsNotificationsMenu" data-bs-parent="#navbarNotificationsMenu" class="nav-collapse collapse  @if(
+                                        Request::segment(3) == 'sms') show @endif">
+                                        <a class="nav-link @if(Request::segment(3) == 'sms' && Request::segment(4) != 'gateways' && Request::segment(4) != 'templates') active @else collapsed @endif" href="{{ route('sms_list') }}">SMS DLT Headers</a>
+                                        <a class="nav-link @if(Request::segment(4) == 'templates') active @else collapsed @endif" href="{{ route('sms_templates') }}">SMS DLT Templates</a>
+                                        <a class="nav-link @if(Request::segment(4) == 'gateways') active @else collapsed @endif" href="{{ route('gateway_list') }}">SMS Gateways</a>
+                                    </div>
+                                   
+                                </div>
+                               
+                            </div>
+                       
+                          
                         <div class="nav-item">
                             <a class="nav-link dropdown-toggle  @if(Request::segment(2) == 'wallet') active @else collapsed @endif "
                                 href="#navbarVerticalMenuPagesPayment" role="button" data-bs-toggle="collapse"

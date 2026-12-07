@@ -26,6 +26,7 @@ class PickupLocation extends Model
         'brand_name',
         'company_id',
         'gstin',
+        'is_to_pay',
         'courier_warehouse_id',
         'default',
         'status',
@@ -33,5 +34,6 @@ class PickupLocation extends Model
     protected $casts = [
         'default' => 'boolean',
         'status' => 'boolean',
+        'is_to_pay' => 'boolean',
     ];
 }

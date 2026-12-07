@@ -54,8 +54,7 @@
                      <td>{{$pickupLocation->id}}</td>
                      <td>{{$pickupLocation->location_title}}</td>
                      <td class="w-50">
-                        {{$pickupLocation->address}},{{$pickupLocation->landmark}},
-                        <span  class="d-block fs-5">{{$pickupLocation->city}},{{$pickupLocation->state_code}},{{$pickupLocation->country_code}}</span>
+                        {{$pickupLocation->address}},{{$pickupLocation->city}},{{$pickupLocation->state_code}},{{$pickupLocation->country_code}}
                      </td>
                      <td>
                         <span class="legend-indicator @if($pickupLocation->status==1) bg-success @else bg-warning @endif "></span>@if($pickupLocation->status==1) Active @else Disabled @endif

@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Auth;
 use App\Services\OrderService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Maatwebsite\Excel\Facades\Excel;
+use Maatwebsite\Excel\Concerns\ToArray;
 use App\Imports\OrdersImport;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Validator;
@@ -42,7 +43,17 @@ use App\Services\ShopifyGraphQLService;
 use App\Models\OrderCourierResponse;
 use setasign\Fpdi\Fpdi;
 use setasign\Fpdi\PdfReader;
-use App\Models\SellersCourier;
+use App\Http\Controllers\Seller\Channels\ManageOrders\ShopifyOrderSyncController;
+use App\Models\WhatsappTemplate;
+use App\Helpers\WhatsappHelper;
+use App\Models\PincodeMaster;
+use App\Services\WhatsappService;
+use App\Models\Company;
+use Illuminate\Support\Str;
+use App\Models\PostpaidInvoice;
+use App\Models\Subscription;
+use App\Models\SellerWallet;
+use App\Models\Pincode;
 class OrderController extends Controller
 {
     public function index(Request $request)
@@ -78,8 +89,9 @@ class OrderController extends Controller
         }
         // Retrieve filters from session or request
         $filters = session('order_filters_'.$companyId, $request->all());
-        $tab = $filters['tab'] ?? $request->tab ?? 'new';
+        $tab = $request->tab ?? 'new';
         $filters['tab'] = $tab;
+        $filters['date_type'] = $filters['date_type'] ?? 'customer_order_date';        
         if(isset($request->startDate)){
             $filters['startDate'] = $request->startDate ?? null;
         }else{
@@ -92,42 +104,37 @@ class OrderController extends Controller
     
         // Query filters based on tab selection
         $queryFilters = ['o.company_id' => $companyId] + $this->getTabFilters($tab);
-        //return $queryFilters;
-        // Fetch orders
-        //$limit = $request->input('limit', default_pagination_limit()); // fallback to default
+       
 
-        $orders = $this->getOrdersQuery($queryFilters, $tab, $filters)
+        $ordersQuery = $this->getOrdersQuery($queryFilters, $tab, $filters);
+       
+
+        $orders = $ordersQuery
             ->paginate($limit)
             ->appends(['limit' => $limit])
             ->appends($request->except('page'));  
+       
         // Fetch order counts
-        $counts = $this->getOrderCounts($companyId, $filters,$tab);
-        $aggrigation_couriers = explode(',', env('AGGRIGATION_COURIERS'));
-
-        $agg_couriers = OrderCourierResponse::whereIn("courier_code", $aggrigation_couriers)
+        $counts = $this->getOrderCounts($companyId, $filters,$tab);        
+        $aggrigation_couriers = config('app.aggrigation_couriers');
+        $agg_couriers = DB::table('order_courier_responses as ocr')
+            ->select('ocr.courier_code', 'ocr.courier_name')
+            ->join('orders as ao', 'ao.id', '=', 'ocr.order_id')
+            ->where('ao.company_id', $companyId)
+            ->whereIn("ocr.courier_code", $aggrigation_couriers)
+            ->whereNotNull('ocr.courier_name')
+            ->distinct()
+            ->orderBy('ocr.courier_code')
+            ->orderBy('ocr.courier_name')
             ->get()
             ->groupBy('courier_code');
 
         // Fetch supporting data
         $pickup_address = PickupLocation::where("status", 1)->where("company_id", $companyId)->get();
-        $defaultPickup = $pickup_address->firstWhere('default', 1)?? $pickup_address->first();
-        
-        $parent_company_id = session('parent_company_id')??0;
-       // $all_couriers = CourierSetting::where("status", 1)->where("company_id", $companyId)->get()->keyBy('courier_id');
-     
-        $all_couriers = CourierSetting::with('sellersCouriers')
-            ->where('status', 1)
-            ->where('company_id', $parent_company_id)
-            ->whereHas('sellersCouriers', function ($q) use ($companyId) {
-                $q->where('seller_courier_status', 1)
-                ->where('main_courier_status', 1)
-                ->where('company_id', $companyId); 
-            })
-            ->get()
-            ->keyBy('courier_id');
-   // return $all_couriers;
+        $all_couriers = CourierSetting::where("status", 1)->where("company_id", $companyId)->get()->keyBy('courier_id');
         $all_channels = ChannelSetting::where("status", 1)->where("company_id", $companyId)->get()->keyBy('channel_id');
         $statuses = OrderStatus::where("status", 1)->get();
+        $states = State::where("status", 1)->where('country_code','=','IN')->get();
         $shipment_statuses = DB::table('shipment_statuses')
             ->where('status', 1)
             ->get()
@@ -170,7 +177,18 @@ class OrderController extends Controller
 
             }
             
+
         }
+        $wallet_balance = SellerWallet::where('company_id', $companyId)->value('balance') ?? 0;
+        
+        $company = Company::select('vas','billing_mode','subscription_plan')->find($companyId); 
+        $vas = $company->vas ?? [];
+        $billing_mode = $company->billing_mode ?? 0;
+        $subscription_plan = $company->subscription_plan ?? '';
+        $user_expiry_date = '';
+        $pending_postpaid_amount = 0;
+       
+
         return view("seller.orders.index", [
             "orders" => $orders,
             "counts" => $counts,
@@ -180,7 +198,6 @@ class OrderController extends Controller
             "courier_mappings" => $unmapped_couriers,
             "filters" => $filters,
             "all_locations" => $pickup_address,
-            "defaultPickup" => $defaultPickup,
             "all_couriers" => $all_couriers,
             "all_channels" => $all_channels,
             "exist_custom_channel" => $custom_channel,
@@ -193,15 +210,20 @@ class OrderController extends Controller
             "shipping_calculate_couriers"=>$shipping_calculate_couriers,
             "company_id" => $companyId,
             "agg_couriers" => $agg_couriers,
-            "page_size"=>$limit
+            "vas"=>$vas,
+            "wallet_balance"=>$wallet_balance,
+            "page_size"=>$limit,
+            "states"=>$states,
+
 
         ]);
     }
+    
     private function getTabFilters($tab)
     {
         return match ($tab) {
             "new" => ['o.status_code' => ['N']],
-            "readytoship" => ['o.status_code' => ['P', 'M']],
+            "readytoship" => ['o.status_code' => ['P']],
             "shipped" => ['o.status_code' => ['S']],
             "ofd" => ['si.current_status' => 'OFD'],
             "int" => ['si.current_status' => 'INT'],
@@ -213,7 +235,7 @@ class OrderController extends Controller
     {
         return match ($tab) {
             "new" => ['status_code' => ['N']],
-            "readytoship" => ['status_code' => ['P', 'M']],
+            "readytoship" => ['status_code' => ['P']],
             "shipped" => ['status_code' => ['S']],
             "ofd" => ['current_status' => 'OFD'],
             "int" => ['current_status' => 'INT'],
@@ -229,6 +251,7 @@ class OrderController extends Controller
                     ->on("cs.channel_id", "=", "pm.channel_id");
             })
             ->where("pm.status", 0)
+            ->whereNotIn("pm.gateway_name", ['refunded','partially_refunded','voided'])
             ->where("cs.company_id", $companyId)
             ->groupBy("cs.company_id", "cs.channel_id", "cs.channel_title", "cs.channel_code")
             ->get();
@@ -249,13 +272,41 @@ class OrderController extends Controller
     private function applyFilters($query, $filters, $tab)
     {
         /* Date filters */
-        if (!empty($filters['startDate'])) {
-            $query->where('o.channel_order_date', '>=', $filters['startDate']);
-        }
+        if($filters['date_type']=='order_sync_date'){
+            if (!empty($filters['startDate'])) {
+                $query->where('o.created_at', '>=', $filters['startDate']);
+            }
 
-        if (!empty($filters['endDate'])) {
-            $query->where('o.channel_order_date', '<=', $filters['endDate'].' 23:59:59');
+            if (!empty($filters['endDate'])) {
+                $query->where('o.created_at', '<=', $filters['endDate'].' 23:59:59');
+            }
+
+        }elseif(($tab=='readytoship' || $tab=='shipped' || $tab=='all') && $filters['date_type']=='courier_booking_date'){
+            if (!empty($filters['startDate'])) {
+                $query->where('si.created_at', '>=', $filters['startDate']);
+            }
+            if (!empty($filters['endDate'])) {
+                $query->where('si.created_at', '<=', $filters['endDate'].' 23:59:59');
+            }
+            
+        }elseif(($tab=='manifested' || $tab=='all') && $filters['date_type']=='manifested_date'){
+            if (!empty($filters['startDate'])) {
+                $query->where('m.created_at', '>=', $filters['startDate']);
+            }
+            if (!empty($filters['endDate'])) {
+                $query->where('m.created_at', '<=', $filters['endDate'].' 23:59:59');
+            }
+            
+        }else{
+            if (!empty($filters['startDate'])) {
+                $query->where('o.channel_order_date', '>=', $filters['startDate']);
+            }
+            if (!empty($filters['endDate'])) {
+                $query->where('o.channel_order_date', '<=', $filters['endDate'].' 23:59:59');
+            }
+
         }
+        
 
         /* Phone number (FIXED grouping) */
         if (!empty($filters['phone_number'])) {
@@ -295,6 +346,22 @@ class OrderController extends Controller
         if (!empty($filters['channel_id'])) {
             $query->where('o.channel_id', $filters['channel_id']);
         }
+        /* COD Confirmation Status */
+        if (isset($filters['cod_confirm']) && $filters['cod_confirm'] !== '') {
+            $query->where('o.cod_confirm', (int) $filters['cod_confirm']);
+        }
+        /* Address Confirmation Status */
+        if (isset($filters['address_confirm']) && $filters['address_confirm'] !== '') {
+            $query->where('o.address_confirm', (int) $filters['address_confirm']);
+        }
+        /* state filter */
+        if (isset($filters['state_code']) && $filters['state_code'] !== '') {
+            $query->where('o.s_state_code', $filters['state_code']);
+        }
+
+        if (isset($filters['order_state_codes_not_in']) && $filters['order_state_codes_not_in'] !== '') {
+            $query->where('o.s_state_code','!=',$filters['order_state_codes_not_in']);
+        }
 
         /* Courier IDs */
         if (!empty($filters['courier_ids'])) {
@@ -306,15 +373,21 @@ class OrderController extends Controller
         if (isset($filters['label_generated']) && $filters['label_generated'] !== '') {
             $query->where('si.label_generated', (int) $filters['label_generated']);
         }
+        if (isset($filters['risk_level']) && $filters['risk_level'] !== '') {
+            $query->where('rr.risk_level', $filters['risk_level']);
+        }
 
         /* Aggregator courier (FIXED) */
         if (!empty($filters['agg_courier_name'])) {
             $query->where(function ($q) use ($filters) {
                 foreach ($filters['agg_courier_name'] as $code => $name) {
                     if ($name) {
-                        $q->orWhere(function ($sq) use ($code, $name) {
-                            $sq->where('ocr.courier_code', $code)
-                            ->where('ocr.courier_name', $name);
+                        $q->orWhereExists(function ($sq) use ($code, $name) {
+                            $sq->select(DB::raw(1))
+                                ->from('order_courier_responses as filter_ocr')
+                                ->whereColumn('filter_ocr.order_id', 'o.id')
+                                ->where('filter_ocr.courier_code', $code)
+                                ->where('filter_ocr.courier_name', $name);
                         });
                     }
                 }
@@ -354,16 +427,35 @@ class OrderController extends Controller
 
         /* SKU */
         if (!empty($filters['sku'])) {
-            $query->where('op.sku', 'LIKE', "%{$filters['sku']}%");
+            $query->whereExists(function ($skuQuery) use ($filters) {
+                $skuQuery->select(DB::raw(1))
+                    ->from('order_products as sku_op')
+                    ->whereColumn('sku_op.order_id', 'o.id')
+                    ->where('sku_op.sku', 'LIKE', "%{$filters['sku']}%");
+            });
+        }
+
+        /* Product Name */
+        if (!empty($filters['product_name'])) {
+            $query->whereExists(function ($pQuery) use ($filters) {
+                $pQuery->select(DB::raw(1))
+                    ->from('order_products as product_op')
+                    ->whereColumn('product_op.order_id', 'o.id')
+                    ->where('product_op.product_name', 'LIKE', '%' . $filters['product_name'] . '%');
+            });
         }
 
         /* Order tags */
         if (!empty($filters['order_tags'])) {
-            $query->whereIn(
-                'o.order_tags',
-                array_map('trim', explode(',', $filters['order_tags']))
-            );
+            $orderTags = array_map('trim', explode(',', $filters['order_tags']));
+
+            $query->where(function ($q) use ($orderTags) {
+                foreach ($orderTags as $tag) {
+                    $q->orWhereRaw('FIND_IN_SET(?, o.order_tags)', [$tag]);
+                }
+            });
         }
+
 
         /* Weight range */
         if (!empty($filters['order_weight'])) {
@@ -387,36 +479,52 @@ class OrderController extends Controller
 
         return $query;
     }
+
     private function getOrdersQuery($queryFilters, $tab, $filters)
     {
         $orders = DB::table('orders as o')
             ->select(array_merge(
                 [
-                    'o.*', 'cs.channel_title','cs.brand_logo', 'cs.channel_code','si.tracking_id', 'si.courier_id',
+                    'o.*', 'cs.channel_title','cs.brand_logo', 'cs.channel_code','si.tracking_id', 'si.courier_id','rr.risk_score', 'rr.address_score', 'rr.address_quality', 'rr.delivery_probability', 'rr.grade', 'rr.risk_level', 'rr.recommended_action', 'rr.recommended_courier_id', 'rr.factors',
+                    DB::raw('COALESCE(c.parent_id, si.courier_id) as parent_courier_id'),
                     'si.current_status', 'si.fulfillment_status', 'si.current_status_date',
                     'si.origin', 'si.destination', 'si.pickedup_location_id',
-                    'si.pickedup_location_address', 'si.manifest_created', 'si.pickedup_date','si.label_generated',
-                    'op.sku', 'op.quantity', 'op.product_name',
-                    'cos.courier_title', 'cos.courier_code','ocr.courier_name as agrigation_coutier_name',
+                    'si.pickedup_location_address', 'si.manifest_created', 'si.pickedup_date','si.label_generated','si.pickup_id',
+                    DB::raw('(SELECT op.sku FROM order_products as op WHERE op.order_id = o.id ORDER BY op.id ASC LIMIT 1) as sku'),
+                    DB::raw('(SELECT op.quantity FROM order_products as op WHERE op.order_id = o.id ORDER BY op.id ASC LIMIT 1) as quantity'),
+                    DB::raw('(SELECT op.product_name FROM order_products as op WHERE op.order_id = o.id ORDER BY op.id ASC LIMIT 1) as product_name'),
+                    'cos.courier_title', 'cos.courier_code',
+                    DB::raw('(SELECT ocr.courier_name FROM order_courier_responses as ocr WHERE ocr.order_id = o.id ORDER BY ocr.id DESC LIMIT 1) as agrigation_coutier_name'),
                     DB::raw('(SELECT status_name FROM order_statuses WHERE status_code = o.status_code) as status_name'),
+                    DB::raw('GREATEST(1, (SELECT COUNT(*) FROM order_packages as pc WHERE pc.order_id = o.id)) as package_count')
                 ],
                 $tab === 'manifested' ? [
                     'm.id as manifest_id',
-                    DB::raw("COUNT(DISTINCT mo.order_id) as manifest_ordercount"),
+                    DB::raw("(SELECT count(*) FROM manifest_orders where manifest_id=m.id) as manifest_ordercount"),
                     'm.pickup_created',
                     'm.created_at as manifest_created_at',
                 ] : []
             ))
-            ->join('order_products as op', 'op.order_id', '=', 'o.id')
-            ->join('channel_settings as cs', 'cs.channel_id', '=', 'o.channel_id')
-            ->leftJoin('shipment_info as si', 'si.order_id', '=', 'o.id')            
-            ->leftJoin('courier_settings as cos', 'si.courier_id', '=', 'cos.courier_id')
-            ->leftJoin('order_courier_responses as ocr', 'ocr.order_id', '=', 'si.order_id');
+            ->join('channel_settings as cs', function ($join) {
+                $join->on('cs.channel_id', '=', 'o.channel_id')
+                    ->on('cs.company_id', '=', 'o.company_id');
+            })
+            ->leftJoin('shipment_info as si', 'si.order_id', '=', 'o.id')
+            ->leftJoin('rto_recommendations as rr', 'rr.order_id', '=', 'o.id')                 
+            ->leftJoin('courier_settings as cos', function ($join) {
+                $join->on('cos.courier_id', '=', 'si.courier_id')
+                    ->on('cos.company_id', '=', 'o.company_id');
+            })
+            ->leftJoin('couriers as c', 'c.id', '=', 'si.courier_id');
 
         // Conditional join for "manifested" tab
         if ($tab === 'manifested') {
             $orders->join('manifest_orders as mo', 'mo.order_id', '=', 'o.id')
                 ->join('manifests as m', 'm.id', '=', 'mo.manifest_id');
+        }
+        if ($tab === 'all' && isset($filters['date_type']) && $filters['date_type']=='manifested_date') {
+            $orders->leftjoin('manifest_orders as mo', 'mo.order_id', '=', 'o.id')
+                ->leftjoin('manifests as m', 'm.id', '=', 'mo.manifest_id');
         }
 
         // Apply filters dynamically
@@ -425,9 +533,13 @@ class OrderController extends Controller
         }
         $orders->whereNull('o.deleted_at');
 
-        return $this->applyFilters($orders, $filters, $tab)
-            ->groupBy($tab === 'manifested' ? 'm.id' : 'o.id')
-            ->orderByDesc($tab === 'manifested' ? 'm.id' : 'o.channel_order_date');
+        $orders = $this->applyFilters($orders, $filters, $tab);
+
+        if ($tab === 'manifested') {
+            $orders->groupBy('m.id');
+        }
+
+        return $orders->orderByDesc($tab === 'manifested' ? 'm.id' : 'o.channel_order_date');
     }
 
 /**
@@ -436,20 +548,23 @@ class OrderController extends Controller
     private function getOrderCounts($companyId, $filters,$tab)
     {
         $counts = [
-            "new" => 0, "readytoship" => 0, "manifested" => 0,"shipped" => 0,
-            "int" => 0, "ofd" => 0, "del" => 0, "all" => 0
+            "new" => 0, "readytoship" => 0, "manifested" => 0,"shipped" => 0,"ofd" => 0,
+            "int" => 0, "del" => 0, "all" => 0
         ];
+        $needsManifestDateJoin = in_array($tab, ['manifested', 'all'], true)
+            && (($filters['date_type'] ?? '') === 'manifested_date');
 
         // Count orders by status_code
         $orderCounts = DB::table('orders as o')
             ->select('o.status_code', DB::raw('COUNT(DISTINCT o.id) as order_count'))
-            ->join('order_products as op', 'op.order_id', '=', 'o.id')
-            ->join('channel_settings as cs', 'cs.channel_id', '=', 'o.channel_id')
             ->leftJoin('shipment_info as si', 'si.order_id', '=', 'o.id')
-            ->leftJoin('courier_settings as cos', 'si.courier_id', '=', 'cos.courier_id')
-            ->leftJoin('order_courier_responses as ocr', 'ocr.order_id', '=', 'si.order_id')
+            ->leftJoin('rto_recommendations as rr', 'rr.order_id', '=', 'o.id')   
             ->where("o.company_id", $companyId)
             ->whereNull('o.deleted_at');
+            if ($needsManifestDateJoin) {
+                $orderCounts->leftJoin('manifest_orders as mo', 'mo.order_id', '=', 'o.id')
+                    ->leftJoin('manifests as m', 'm.id', '=', 'mo.manifest_id');
+            }
             $orderCounts =  $this->applyFilters($orderCounts, $filters,$tab)
             ->groupBy('o.status_code')
             ->get();
@@ -457,19 +572,22 @@ class OrderController extends Controller
         foreach ($orderCounts as $orderCount) {
             $counts['all'] += $orderCount->order_count;
             if ($orderCount->status_code == 'N') $counts['new'] = $orderCount->order_count;
-            if (in_array($orderCount->status_code, ['P', 'M'])) $counts['readytoship'] += $orderCount->order_count;
+            if (in_array($orderCount->status_code, ['P'])) $counts['readytoship'] += $orderCount->order_count;
             if ($orderCount->status_code == 'S') $counts['shipped'] = $orderCount->order_count;
         }
 
         // Count orders by shipment status
         $shipmentCounts = DB::table('orders as o')
             ->select('si.current_status', DB::raw('COUNT(DISTINCT o.id) as order_count'))
-            ->join('order_products as op', 'op.order_id', '=', 'o.id')
             ->leftJoin('shipment_info as si', 'si.order_id', '=', 'o.id')
-            ->leftJoin('order_courier_responses as ocr', 'ocr.order_id', '=', 'si.order_id')
+            ->leftJoin('rto_recommendations as rr', 'rr.order_id', '=', 'o.id') 
             ->where('o.company_id', $companyId)
             ->whereIn('si.current_status', ['OFD','INT', 'DEL'])
             ->whereNull('o.deleted_at');
+            if ($needsManifestDateJoin) {
+                $shipmentCounts->leftJoin('manifest_orders as mo', 'mo.order_id', '=', 'o.id')
+                    ->leftJoin('manifests as m', 'm.id', '=', 'mo.manifest_id');
+            }
             $shipmentCounts =  $this->applyFilters($shipmentCounts, $filters,$tab)
             ->groupBy('si.current_status')
             ->get();
@@ -480,9 +598,8 @@ class OrderController extends Controller
 
         // Count manifested orders
         $manifested = DB::table('orders as o')
-            ->join('order_products as op', 'op.order_id', '=', 'o.id')
             ->leftJoin('shipment_info as si', 'si.order_id', '=', 'o.id')
-            ->leftJoin('order_courier_responses as ocr', 'ocr.order_id', '=', 'si.order_id')
+            ->leftJoin('rto_recommendations as rr', 'rr.order_id', '=', 'o.id')   
             ->join('manifest_orders as mo', 'mo.order_id', '=', 'o.id')
             ->join('manifests as m', 'm.id', '=', 'mo.manifest_id')
             ->where('o.company_id', $companyId)
@@ -497,23 +614,276 @@ class OrderController extends Controller
         // Return a view with a form to create a new order
         $company_id = session('company_id');
         $countries = Country::all();
+        $states = State::where('country_code','IN')->get();
         $channel_id = ChannelSetting::where('company_id', $company_id)
             ->where('status', 1)
             ->where('channel_code', 'custom')
             ->value('channel_id');
 
-        return view("seller.orders.form",['channel_id'=>$channel_id,'countries'=>$countries]);
+        return view("seller.orders.form",['channel_id'=>$channel_id,'countries'=>$countries,'states'=>$states]);
+    }
+    //this is get request for ocr order create form with prefilled data from query params
+    public function ocrOrderCreate(Request $request){
+        
+        $company_id = session('company_id');
+        $countries = Country::all();
+        $states = State::where('country_code','IN')->get();
+        // $buyerShippingSettings = BuyerShippingLabelSetting::where("company_id",$company_id)->first();
+
+        // $settings = json_decode(optional($buyerShippingSettings)->extra_details, true);
+
+        // $length = $settings['length'] ?? 10;
+        // $width = $settings['breadth'] ?? 10;
+        // $height = $settings['height'] ?? 10;
+        // $weight = $settings['weight'] ?? 0.05;
+        $channel_id = ChannelSetting::where('company_id', $company_id)
+            ->where('status', 1)
+            ->where('channel_code', 'custom')
+            ->value('channel_id');
+
+        $product =[
+            'product_name' => 'Apparel',
+            'sku' => Str::random(4),
+            'hsn' => '',
+            'quantity' => 1,
+            'unit_price' => 2000,
+            'tax_rate' => 0,
+            'tax_amount' => 0,
+            'total_price' => 2000,
+        ];
+        
+        $reference_number = $request->query('reference_number', '');
+        $tracking_number = $request->query('tracking_number', '');
+        $order = [
+            'vendor_order_number' => $reference_number?:$tracking_number,
+            'payment_mode' => 'prepaid',
+            'channel_id' => $channel_id,
+            'order_products' => [$product],
+            'sub_total' => 2000,
+            'phone_number' => $request->query('s_phone', ''),
+            'email' => '',
+            's_fullname' => $request->query('s_fullname', ''),
+            's_complete_address' => $request->query('s_complete_address', ''),
+            's_landmark' => $request->query('s_landmark', ''),
+            's_phone' => $request->query('s_phone', ''),
+            's_zipcode' => $request->query('s_zipcode', ''),
+            's_city' => $request->query('s_city', ''),
+            's_state_code' => $request->query('s_state_code', ''),
+            's_country_code' =>'IN',
+            'b_fullname' => $request->query('s_fullname', ''),
+            'b_complete_address' => $request->query('s_complete_address', ''),
+            'b_landmark' => $request->query('s_landmark', ''),
+            'b_phone' => $request->query('s_phone', ''),
+            'b_zipcode' => $request->query('s_zipcode', ''),
+            'b_city' => $request->query('s_city', ''),
+            'b_state_code' => $request->query('s_state_code', ''),
+            'b_country_code' => 'IN',
+            'courier_name' => $request->query('courier_name', ''),
+            'tracking_number' => $tracking_number,
+            'package_length' => $request->query('package_length', ''),
+            'package_breadth' => $request->query('package_breadth', ''),
+            'package_height' => $request->query('package_height', ''),
+            'package_dead_weight' => $request->query('package_weight', ''),
+        ];
+        return view("seller.orders.ocr_form",['channel_id'=>$channel_id,'countries'=>$countries,'states'=>$states,'ocr_order'=>1,'order'=>$order]);
+       
+    }
+    //this is post request for ocr order create form with prefilled data from request body
+    public function createOcrOrder(Request $request, OrderService $orderService)
+    {
+        $companyId = session('company_id');
+        $state = $request->input('state', '');
+        $pincode = $request->input('pincode', '');
+        if($state=='' && $pincode){
+            $state = PincodeMaster::where('pincode', $pincode)->value('state_code');
+        }
+        $shippingAddress = [
+            's_fullname'         => $request->input('customer_name', ''),
+            's_complete_address' => $request->input('address', ''),
+            's_landmark'         => $request->input('landmark', ''),
+            's_phone'            => $request->input('phone', ''),
+            's_zipcode'          => $pincode,
+            's_city'             => $request->input('city', ''),
+            's_state_code'       => $state,
+        ];
+
+        $scanDetails = [
+            'reference_number' => $request->input('reference_number', ''),
+            'courier_name'     => $request->input('courier_name', ''),
+            'tracking_number'  => $request->input('tracking_number', ''),
+            'package_weight'   => $request->input('package_weight', ''),
+            'package_length'   => $request->input('package_length', ''),
+            'package_breadth'  => $request->input('package_breadth', ''),
+            'package_height'   => $request->input('package_height', ''),
+        ];
+
+        // Open the full order form for the draft flow.
+        if ($request->input('order_type') !== 'create_order') {
+            return redirect()->route(
+                'ocr_create',
+                array_merge($shippingAddress, $scanDetails)
+            );
+        }
+
+        $request->validate([
+            'customer_name'  => 'required|string|max:191',
+            'address'        => 'required|string',
+            'phone'          => 'required|digits:10',
+            'pincode'        => 'nullable|digits:6',
+            'city'           => 'nullable|string|max:100',
+            'state'          => 'nullable|string',
+            'landmark'       => 'nullable|string|max:255',
+            'reference_number' => 'nullable|string|max:191',
+            'tracking_number'  => 'nullable|string|max:191',
+            'courier_name'   => 'nullable|string|max:191',
+            'notes'          => 'nullable|string|max:255',
+            'package_weight' => 'nullable|numeric|min:0.001',
+            'package_length' => 'nullable|numeric|min:1',
+            'package_breadth' => 'nullable|numeric|min:1',
+            'package_height' => 'nullable|numeric|min:1',
+        ]);
+
+        $orderNumber = trim((string) $scanDetails['reference_number'])
+            ?: trim((string) $scanDetails['tracking_number']);
+
+        if ($orderNumber === '') {
+            return back()->withInput()->with(
+                'error',
+                'Please enter an order reference number or tracking number.'
+            );
+        }
+
+        $channelId = ChannelSetting::where('company_id', $companyId)
+            ->where('status', 1)
+            ->where('channel_code', 'custom')
+            ->value('channel_id');
+
+        if (!$channelId) {
+            return back()->withInput()->with(
+                'error',
+                'Please configure an active Custom channel first.'
+            );
+        }
+
+        if ($orderService->isOrderAlreadyImported(
+            $orderNumber,
+            $companyId,
+            $channelId
+        )) {
+            return back()->withInput()->with(
+                'error',
+                'Order number already exists.'
+            );
+        }
+
+        $shippingAddress['s_country_code'] = 'IN';
+
+        // Billing address is the same as shipping.
+        $billingAddress = [];
+
+        foreach ($shippingAddress as $key => $value) {
+            $billingAddress['b_' . substr($key, 2)] = $value;
+        }
+
+        $amount = 2000;
+
+        $product = [
+            'product_name' => 'Apparel',
+            'sku'          => Str::random(4),
+            'hsn'          => '',
+            'quantity'     => 1,
+            'unit_price'   => $amount,
+            'tax_rate'     => 0,
+            'tax_amount'   => 0,
+            'total_price'  => $amount,
+        ];
+
+        $invoiceSettings = BuyerInvoiceSetting::where(
+            'company_id',
+            $companyId
+        )->first();
+
+        $invoiceType = $invoiceSettings->number_type ?? 'order_number';
+        $customInvoice = $invoiceType === 'custom_number';
+
+        $order = array_merge($shippingAddress, $billingAddress, [
+            'vendor_order_number' => $orderNumber,
+            'vendor_order_id'     => $orderNumber,
+            'channel_id'          => $channelId,
+            'channel_order_date'  => now(),
+            'payment_mode'        => 'prepaid',
+            'payment_method'      => 'Prepaid',
+            'currency_code'       => 'INR',
+            'fullname'            => $shippingAddress['s_fullname'],
+            'phone_number'        => $shippingAddress['s_phone'],
+            'email'               => '',
+            'notes'               => $request->input('notes', ''),
+            'order_products'      => [$product],
+
+            'package_dead_weight' => $scanDetails['package_weight'] ?: null,
+            'package_length'      => $scanDetails['package_length'] ?: null,
+            'package_breadth'     => $scanDetails['package_breadth'] ?: null,
+            'package_height'      => $scanDetails['package_height'] ?: null,
+
+            'sub_total'        => $amount,
+            'order_total'      => $amount,
+            'order_tax_total'  => 0,
+            'shipping_charges'=> 0,
+            'cod_charges'      => 0,
+            'giftwrap'         => 0,
+            'order_discount'   => 0,
+            'order_tags'       => $scanDetails['courier_name'],
+            'awb'              => $scanDetails['tracking_number'],
+
+            'invoice_type'       => $invoiceType,
+            'invoice_prefix'     => $customInvoice
+                ? ($invoiceSettings->prefix ?? '')
+                : '',
+            'invoice_start_from' => $customInvoice
+                ? ($invoiceSettings->start_from ?? '')
+                : '',
+
+            'order_totals' => [
+                [
+                    'title'      => 'Subtotal',
+                    'code'       => 'sub_total',
+                    'value'      => $amount,
+                    'sort_order' => 1,
+                ],
+                [
+                    'title'      => 'Total',
+                    'code'       => 'total',
+                    'value'      => $amount,
+                    'sort_order' => 9,
+                ],
+            ],
+        ]);
+
+        $createdOrder = $orderService->createOrder($order, $companyId);
+
+        if (!$createdOrder) {
+            return back()->withInput()->with(
+                'error',
+                'Failed to create order. Please try again.'
+            );
+        }
+
+        return redirect()->route('scan_order')->with(
+            'success',
+            'Order has been created successfully!'
+        );
     }
     public function addOrder(Request $request, OrderService $orderService)
-    {//return $request->all();
+    {
         $rules = [
             'vendor_order_number' => 'required|string|max:191',
             'channel_id' => 'required|integer|exists:channels,id',
             'payment_mode' => 'required|string|in:prepaid,cod',
+            'notes' => 'nullable|string|max:255',
             'currency_code' => 'required|string|min:3|max:3',
 
             // customer / contact
-            'fullname' => 'required|string|max:191',
+            'fullname' => 'nullable|string|max:191',
             'email' => 'nullable|email|max:191',
             'phone_number' => 'nullable|string|min:10|max:10',
 
@@ -525,8 +895,8 @@ class OrderController extends Controller
             's_phone' => 'required|string|max:10',
             's_zipcode' => 'nullable|string|max:6',
             's_city' => 'nullable|string|max:100',
-            's_state_code' => 'nullable|string|min:2|max:2',
-            's_country_code' => 'nullable|string|min:2|max:2',
+            's_state_code' => 'nullable|string',
+            's_country_code' => 'nullable|string',
 
             // billing fields (can be nullable if "same as shipping" used)
             'b_fullname' => 'nullable|string|max:191',
@@ -536,8 +906,8 @@ class OrderController extends Controller
             'b_phone' => 'nullable|string|max:10',
             'b_zipcode' => 'nullable|string|max:6',
             'b_city' => 'nullable|string|max:100',
-            'b_state_code' => 'nullable|string|min:2|max:2',
-            'b_country_code' => 'nullable|string|min:2|max:2',
+            'b_state_code' => 'nullable|string',
+            'b_country_code' => 'nullable|string',
 
             // products array validation - ensure at least one product
             'products' => 'required|array|min:1',
@@ -577,14 +947,51 @@ class OrderController extends Controller
             $companyId,
             $order['channel_id']
         );
+        foreach($order['products'] as $pk=>$product){
+            if($product['tax_rate']>=1){
+                $order['products'][$pk]['tax_rate'] = round($product['tax_rate']/100,2);
+            }
+
+        }
         $order['vendor_order_id'] = $order['vendor_order_number'];
+        $order['order_tags'] = $request->courier_name??'';
+        $order['awb'] = $request->tracking_number??'';
         $order['channel_order_date'] = NOW();
         $order['order_products'] = $order['products'];
+        $order['payment_method'] = $order['payment_mode']=='prepaid' ? 'Prepaid' : 'Cash on Delivery';
         if ($existorder) {
             return back()->withInput()->with('error', 'Order number already exists.');
         }
 
-        try {            
+        try {       
+            if(strlen($order['s_state_code'])>2 && strlen($order['b_state_code'])>2){
+                if($order['b_state_code']==$order['s_state_code']){
+                $billing_state = State::where("name", $order['b_state_code'])
+                        ->orWhere("state_code", $order['b_state_code'])
+                        ->first();
+                    if ($billing_state) {
+                        $order['b_state_code'] = $order['s_state_code'] = $billing_state->state_code;
+                    }
+
+                }elseif($order['b_state_code'] !=$order['s_state_code']){
+                    $billing_state = State::where("name", $order['b_state_code'])
+                        ->orWhere("state_code", $order['b_state_code'])
+                        ->first();
+                    if ($billing_state) {
+                        $order['b_state_code'] = $billing_state->state_code;
+                    }
+                    $shipping_state = State::where("name", $order['s_state_code'])
+                        ->orWhere("state_code", $order['s_state_code'])
+                        ->first();
+                    if ($shipping_state) {
+                        $order['s_state_code'] = $shipping_state->state_code;
+                    }
+
+                }
+            }
+            
+            $order['phone_number'] = $order['phone_number']?:$order['s_phone'];
+            $order['fullname'] = $order['fullname']?:$order['s_fullname'];        
             // normalize totals from validated data (use hidden fields where appropriate)
             $total = isset($order['order_total']) ? (float) $order['order_total'] : 0.0;
             $order_subtotal = isset($order['sub_total']) ? (float) $order['sub_total'] : 0.0;
@@ -798,8 +1205,10 @@ class OrderController extends Controller
 
     public function view(string $id)
     {
+        $companyId = session("company_id");
         $order = Order::with([
             "orderProducts",
+            "packages",
             "user",
             "company",
             "channelSetting",
@@ -810,9 +1219,9 @@ class OrderController extends Controller
             "courier",
             "status"
         ])
-            ->where("company_id", session("company_id"))
+            ->where("company_id", $companyId)
             ->findOrFail($id);
-
+        $order_packages = $order->packages??[];
         $countries = Country::pluck('country_name', 'country_code'); 
         $states = State::pluck('name', 'state_code');
        
@@ -862,13 +1271,15 @@ class OrderController extends Controller
             "customer_id",
             $order->customer_id
         )->count();
-
+        $all_couriers = CourierSetting::where("status", 1)->where("company_id", $companyId)->get()->keyBy('courier_id');
+        $all_locations = PickupLocation::where("status", 1)->where("company_id", $companyId)->get();
         // Return the edit view with the required data and order count
         return view(
             "seller.orders.view",
             compact(
                 "order",
                 "orderProducts",
+                "order_packages",
                 "user",
                 "company",
                 "orderTotals",
@@ -884,7 +1295,9 @@ class OrderController extends Controller
                 "trackingHistory",
                 "courier",
                 "groupedTrackingHistory",
-                "history" // Pass the order count to the view
+                "history",
+                "all_couriers",
+                "all_locations"
             )
         );
     }
@@ -913,24 +1326,26 @@ class OrderController extends Controller
         $countries = Country::all();
         $channel_id = $order->channel_id;
         $orderTotals = $order->orderTotals->pluck('value','code');
+        $states = State::where('country_code','IN')->get();
         return view('seller.orders.form', [
             'order' => $order,
             'order_totals' => $orderTotals,
             'countries' => $countries,
             'channel_id' => $channel_id,
+            'states'=>$states,
             'is_edit' => true
         ]);
     }
     public function updateOrder(Request $request, OrderService $orderService, $id)
-    {
+    {//return $request->all();
         $company_id = session('company_id');
         $rules = [
                 'vendor_order_number' => 'required|string|max:191',
                 'channel_id' => 'required|integer|exists:channels,id',
                 'currency_code' => 'required|string|min:3|max:3',
-
+                'notes' => 'nullable|string|max:255',
                 // customer / contact
-                'fullname' => 'required|string|max:191',
+                'fullname' => 'nullable|string|max:191',
                 'email' => 'nullable|email|max:191',
                 'phone_number' => 'nullable|string|min:10|max:10',
 
@@ -942,8 +1357,8 @@ class OrderController extends Controller
                 's_phone' => 'required|string|max:10',
                 's_zipcode' => 'nullable|string|max:6',
                 's_city' => 'nullable|string|max:100',
-                's_state_code' => 'nullable|string|min:2|max:2',
-                's_country_code' => 'nullable|string|min:2|max:2',
+                's_state_code' => 'nullable|string',
+                's_country_code' => 'nullable|string',
 
                 // billing fields (can be nullable if "same as shipping" used)
                 'b_fullname' => 'nullable|string|max:191',
@@ -953,8 +1368,8 @@ class OrderController extends Controller
                 'b_phone' => 'nullable|string|max:10',
                 'b_zipcode' => 'nullable|string|max:6',
                 'b_city' => 'nullable|string|max:100',
-                'b_state_code' => 'nullable|string|min:2|max:2',
-                'b_country_code' => 'nullable|string|min:2|max:2',
+                'b_state_code' => 'nullable|string',
+                'b_country_code' => 'nullable|string',
 
                 // products array validation - ensure at least one product
                 'products' => 'required|array|min:1',
@@ -983,6 +1398,34 @@ class OrderController extends Controller
             ];
         $order = $request->validate($rules);
         try {
+            if(strlen($order['s_state_code'])>2 && strlen($order['b_state_code'])>2){
+                if($order['b_state_code']==$order['s_state_code']){
+                $billing_state = State::where("name", $order['b_state_code'])
+                        ->orWhere("state_code", $order['b_state_code'])
+                        ->first();
+                    if ($billing_state) {
+                        $order['b_state_code'] = $order['s_state_code'] = $billing_state->state_code;
+                    }
+
+                }elseif($order['b_state_code'] !=$order['s_state_code']){
+                    $billing_state = State::where("name", $order['b_state_code'])
+                        ->orWhere("state_code", $order['b_state_code'])
+                        ->first();
+                    if ($billing_state) {
+                        $order['b_state_code'] = $billing_state->state_code;
+                    }
+                    $shipping_state = State::where("name", $order['s_state_code'])
+                        ->orWhere("state_code", $order['s_state_code'])
+                        ->first();
+                    if ($shipping_state) {
+                        $order['s_state_code'] = $shipping_state->state_code;
+                    }
+
+                }
+            }
+            
+            $order['phone_number'] = $order['phone_number']?:$order['s_phone'];
+            $order['fullname'] = $order['fullname']?:$order['s_fullname'];            
             $total = isset($order['order_total']) ? (float) $order['order_total'] : 0.0;
                 $order_subtotal = isset($order['sub_total']) ? (float) $order['sub_total'] : 0.0;
                 $order_tax_total = isset($order['order_tax_total']) ? (float) $order['order_tax_total'] : 0.0;
@@ -1161,6 +1604,7 @@ class OrderController extends Controller
             "orderProducts",
             "channelSetting",
             "company",
+            "shipmentInfo",
             "orderTotals",
         ])
             ->whereIn("id", $order_ids)
@@ -1170,7 +1614,11 @@ class OrderController extends Controller
             abort(404, "No orders found.");
         }
         $html = "";
+        $globalLabelNumber=0;
+        $buyerSettings = BuyerInvoiceSetting::where('company_id', $companyId)->first();
+        $buyerSettings = json_decode(optional($buyerSettings)->extra_details, true);
         foreach ($orders as $order) {
+            $globalLabelNumber++;
             $logo = $order->channelSetting->brand_logo??null;
             
             $signature = $order->company->brand_logo??null;
@@ -1191,6 +1639,8 @@ class OrderController extends Controller
                 "signature" => $signature,
                 "invoice_date" => $invoice_date,
                 "orders" => $order,
+                "global_label_number" => $globalLabelNumber,
+                "buyerSettings" => $buyerSettings
             ];
             $html .= view("seller.orders.invoice_label4x6", $data)->render();
         }
@@ -1209,7 +1659,7 @@ class OrderController extends Controller
     {
         $paper_width = 287;   // 4 inch
         $paper_height = 431;  // 6 inch
-
+        $company_id = session('company_id') ?? 0;
         $order_ids = array_filter(explode(",", trim($request->query("order_ids", ""))));
         if (empty($order_ids)) {
             abort(400, "Invalid or missing order IDs.");
@@ -1217,6 +1667,7 @@ class OrderController extends Controller
 
         $orders = Order::with([
             "orderProducts",
+            "packages",
             "orderTotals",
             "company",
             "channelSetting",
@@ -1231,6 +1682,8 @@ class OrderController extends Controller
         }
         $barcode = new BarcodeGeneratorPNG();
         $labelTasks = [];
+        $lable_generated_shipment_ids=[];
+        $globalLabelNumber=0;
         foreach ($orders as $order) {
             $courierId = $order->shipmentInfo->courier_id ?? null;
             if(empty($courierId)){
@@ -1243,11 +1696,24 @@ class OrderController extends Controller
                 $courier = CourierSetting::where("courier_id", $courierId)->first();
                 $courierTitle = !empty($courierTitle) ? $courierTitle : ($courier->courier_title ?? "");
                 $courier_details = json_decode($courier->courier_details ?? '{}', true);
-                $courier_shipping_label = $courier_details['courier_shipping_label'] ?? 0;
+                $courier_shipping_label = $courier_details['courier_shipping_label'] ?? 0;               
+            }
+            $label_generated = $order->shipmentInfo->label_generated??0;
+            
+            if(empty($label_generated)){                
+                $shipment_id = $order->shipmentInfo->id??0;
+                if($shipment_id){
+                    $lable_generated_shipment_ids[]=$shipment_id;
+                }
+                
             }
             $courier_location_code='';
             $courierResponse = $order->courierResponse->response ?? [];
+            $courier_local_name = $order->courierResponse->courier_name ?? '';
             $label_url = $courierResponse['label_url']??'';
+            if ($courierResponse && $courier_shipping_label == 0 && (stripos(strtolower($courier_local_name), 'amazon') !== false || stripos(strtolower($courier_local_name), 'ats') !== false)) {
+                $courier_shipping_label = 1;
+            }
             if ($courier_shipping_label==1 && !empty($label_url)) {
                 $labelTasks[] = [
                     "type" => "pdf_url",
@@ -1255,6 +1721,7 @@ class OrderController extends Controller
                 ];
                 continue;       
             }
+            $tariff = $courierResponse['tariff']??'';
             $packages=[];
             if($courierResponse){ 
                 $destination_area = $courierResponse['destination_area']??'';
@@ -1273,21 +1740,26 @@ class OrderController extends Controller
                 $barcode->getBarcode($trackingId, $barcode::TYPE_CODE_128, 2, 50)
             );
 
-            /* Child packets */
-            $childBarcodes = [];
-            $packages = $courierResponse['pieces'] ?? [];
+            $child_tracking_id_barcodes = [];
+            $total_package = 0;
+            if($packages && count($packages)>1){
 
-            foreach ($packages as $pkg) {
-                $childBarcodes[] = [
-                    "id" => $pkg['reference_number'],
-                    "barcode" => "data:image/png;base64," . base64_encode(
-                        $barcode->getBarcode($pkg['reference_number'], $barcode::TYPE_CODE_128, 2, 50)
-                    )
-                ];
+                foreach($packages as $package){
+                    $total_package++;
+                    $child_tracking_id_barcode = $barcode->getBarcode(
+                        $package['reference_number'],
+                        $barcode::TYPE_CODE_128,
+                        2,
+                        50
+                    );
+                    $child_tracking_id_barcodes[$package['reference_number']] = "data:image/png;base64," . base64_encode($child_tracking_id_barcode);
+
+                }
+
             }
 
             /* Order ID barcode (if enabled) */
-            $company_id = session('company_id') ?? 0;
+           
             $buyerSettings = BuyerShippingLabelSetting::where('company_id', $company_id)->first();
             $extra_details = json_decode($buyerSettings->extra_details ?? '{}', true);
 
@@ -1323,33 +1795,44 @@ class OrderController extends Controller
                     "courierTitle" => $courierTitle,
                     "trackingId" => $trackingId,
                     "settings" => $extra_details,
+                    "tariff" => $tariff,
             ];
             $labelHtml = ""; 
-            if (!empty($childBarcodes)) {
-                foreach ($childBarcodes as $index => $c) {
-                    $data['child_tracking_id'] = $c['id'];
-                    $data['child_tracking_id_barcode'] = $c['barcode'];
-                    $data['package_count'] = ($index + 1) . '/' . count($childBarcodes);
-
-                    $labelHtml = view("seller.orders.mps_shipping_label4x6", $data)->render();
+            if($child_tracking_id_barcodes){
+                $package_no=0;
+                foreach($child_tracking_id_barcodes as $child_tracking_id=>$child_tracking_id_barcode){
+                    $data['order_packages'] = $order->packages??[];
+                    $data['package_no'] = $package_no;
+                    $package_no++;
+                    $globalLabelNumber++;
+                    $data['child_tracking_id_barcode'] = $child_tracking_id_barcode;
+                    $data['child_tracking_id'] = $child_tracking_id;    
+                    $data['package_count'] = $package_no.'/'.$total_package;    
+                    $data['global_label_number'] = $globalLabelNumber;              
+                    $labelHtml .= view("seller.orders.mps_shipping_label4x6", $data)->render();
                 }
+
             } else {
+                $globalLabelNumber++;  
+                $data['global_label_number'] = $globalLabelNumber;
                 $labelHtml = view("seller.orders.shipping_label4x6", $data)->render();
-            }
+            }           
+            //return view("seller.orders.shipping_label4x6", $data);
+
             $labelTasks[] = [
                 "type" => "html",
                 "html" => $labelHtml
             ];
         }
         if(empty($labelTasks)){
-            return back()->withInput()->with('error', 'Label does not exist with selected orders');
+            return back()->withInput()->with('error', 'Shipping Label does not exist with selected orders');
         }
+
         /* ---------------------------------------------------------
         STEP 4 — Create main PDF from HTML
         ----------------------------------------------------------*/
         $finalPdf = new Fpdi();
-        $tempFiles = [];
-
+        $tempFiles = [];        
         // Process tasks in order
         foreach ($labelTasks as $task) {
 
@@ -1386,11 +1869,19 @@ class OrderController extends Controller
                     logger("INVALID URL PDF SKIPPED: $tmp");
                     continue;
                 }
-
+                $tmp = self::convertPdfForFpdi($tmp);
                 self::safeImportPdfInto($finalPdf, $tmp);
             }
         }
 
+        if (!empty($lable_generated_shipment_ids)) {
+            ShipmentInfo::where('company_id', $company_id)
+                ->whereIn('id', $lable_generated_shipment_ids)
+                ->update([
+                    'label_generated' => true,
+                    'updated_at'      => now(),
+                ]);
+        }
         /* ---------------------------------------------------------
             STEP 6 — Send final merged PDF to browser
         ----------------------------------------------------------*/
@@ -1404,7 +1895,24 @@ class OrderController extends Controller
             'Content-Disposition' => 'attachment; filename="Shipping_Labels_' . time() . '.pdf"',
         ]);
     }
+    private static function convertPdfForFpdi(string $input): string
+    {
+        $output = storage_path('app/gs_' . uniqid() . '.pdf');
 
+        $command = sprintf(
+            'gs -q -dNOPAUSE -dBATCH -sDEVICE=pdfwrite -dCompatibilityLevel=1.4 -sOutputFile=%s %s',
+            escapeshellarg($output),
+            escapeshellarg($input)
+        );
+
+        exec($command, $out, $status);
+
+        if ($status !== 0 || !file_exists($output)) {
+            return $input;
+        }
+
+        return $output;
+    }
     private static function isValidPdf($filePath)
     {
         if (!file_exists($filePath)) return false;
@@ -1425,8 +1933,6 @@ class OrderController extends Controller
             logger("FPDI FAILED setSourceFile FOR $filePath | " . $e->getMessage());
             return;
         }
-
-        logger("PAGE COUNT = $pageCount");
 
         for ($i = 1; $i <= $pageCount; $i++) {
             try {
@@ -1453,6 +1959,7 @@ class OrderController extends Controller
 
         $orders = Order::with([
             "orderProducts",
+            "packages",
             "orderTotals",
             "company",
             "shipmentInfo",
@@ -1469,6 +1976,8 @@ class OrderController extends Controller
         $generator = new BarcodeGeneratorPNG();
         $combinedHtml = "";
         $packages=[];
+        $lable_generated_shipment_ids=[];
+        $globalLabelNumber=0;
         foreach ($orders as $order) {
             $courierResponse = $order->courierResponse->response??[];
             $courier_location_code='';
@@ -1539,6 +2048,7 @@ class OrderController extends Controller
                 $order->channel_order_date
             )->format("d-m-Y");
             $invoice_date = Carbon::parse($order->created_at)->format("d-m-Y");
+            $globalLabelNumber++;
             $data = [
                 "title" => "ShippingInvoice Label",
                 "logo" => $logo,
@@ -1555,17 +2065,22 @@ class OrderController extends Controller
                 "courierTitle" => $courierTitle,
                 "trackingId" => $trackingId,
                 "settings" => $extra_details,
+                "global_label_number" =>$globalLabelNumber,
             ];
             $invoiceHtml = view("seller.orders.invoice_label4x6", $data)->render();
             $shippingLabelHtml ='';
             if($child_tracking_id_barcodes){
                 $package_no=0;
                 foreach($child_tracking_id_barcodes as $child_tracking_id=>$child_tracking_id_barcode){
-                    $package_no++;
+                    $data['order_packages'] = $order->packages??[];
+                    $data['package_no'] = $package_no;
+                    $package_no++;                    
                     $data['child_tracking_id_barcode'] = $child_tracking_id_barcode;
                     $data['child_tracking_id'] = $child_tracking_id;    
-                    $data['package_count'] = $package_no.'/'.$total_package;                  
+                    $data['package_count'] = $package_no.'/'.$total_package;    
+                    $data['global_label_number'] = $globalLabelNumber;
                     $shippingLabelHtml .= view("seller.orders.mps_shipping_label4x6", $data)->render();
+                    $globalLabelNumber++;
                 }
 
             }else{
@@ -1575,8 +2090,17 @@ class OrderController extends Controller
                 )->render();
             }
             $combinedHtml .= $invoiceHtml . $shippingLabelHtml;
+            $label_generated = $shipmentInfo->label_generated??0;
+            
+            if(empty($label_generated)){
+                $shipment_id = $shipmentInfo->id??0;
+                if($shipment_id){
+                    $lable_generated_shipment_ids[]=$shipment_id;
+                }
+            }
+            
            
-        }
+        }        
 
         $pdf = Pdf::loadHTML($combinedHtml)->setPaper([
             0,
@@ -1584,6 +2108,14 @@ class OrderController extends Controller
             $paper_width,
             $paper_height,
         ]);
+        if (!empty($lable_generated_shipment_ids)) {
+            ShipmentInfo::where('company_id', $company_id)
+                ->whereIn('id', $lable_generated_shipment_ids)
+                ->update([
+                    'label_generated' => true,
+                    'updated_at'      => now(),
+                ]);
+        }
         return $pdf->download("labelInvoice_" . time() . ".pdf");
     }
 
@@ -1694,8 +2226,8 @@ class OrderController extends Controller
         $orderId = trim((string) ($rowData["*Order Id"] ?? ''));
         if (strlen($orderId) < 3 || strlen($orderId) > 36) {
             $error[] = "*Order Id must be between 3 and 36 characters in length.";
-        }elseif (!preg_match('/^(?=.*[0-9])[a-zA-Z0-9\-_\/\\\\]+$/', $orderId)) {
-            $error[] = "*Order Id must be numeric, alphanumeric, and can include '-', '_', '/', or '\\'.";
+        }elseif (!preg_match('/^(?=.*[0-9])[a-zA-Z0-9\-_\/\\\\.\s]+$/', $orderId)) {
+            $error[] = "*Order Id must be numeric, alphanumeric, and can include '-', '_', '/', '\\', '.', or space.";
         }
 
 
@@ -1811,7 +2343,7 @@ class OrderController extends Controller
         $companyId = session("company_id");
         // Validate uploaded file
         $validator = Validator::make($request->all(), [
-            "importfile" => "required|mimes:csv,txt|max:2048",
+            "importfile" => "required|mimes:csv,txt,xlsx|max:2048",
         ]);
 
         if ($validator->fails()) {
@@ -1823,14 +2355,43 @@ class OrderController extends Controller
             }
         }
 
-        $file = $request->file("importfile");
-        $filePath = $file->getRealPath();
+        $file = $request->file('importfile');
 
-        // Open the CSV file
-        $data = array_map("str_getcsv", file($filePath));
-        $header = array_map("trim", $data[0]);
-        //return $header;
-        unset($data[0]); // Remove header row
+        $import = new class implements \Maatwebsite\Excel\Concerns\ToArray {
+            public function array(array $rows): void
+            {
+                // Excel::toArray() returns the rows directly.
+            }
+        };
+
+        try {
+            $sheets = Excel::toArray($import, $file);
+            $data = $sheets[0] ?? [];
+        } catch (\Throwable $e) {
+            \Log::error('Order import file could not be read', [
+                'message' => $e->getMessage(),
+            ]);
+
+            return redirect()
+                ->route('add_orders')
+                ->with('error', 'Unable to read the uploaded file. Please check its format.');
+        }
+
+        if (empty($data) || !isset($data[0])) {
+            return redirect()
+                ->route('add_orders')
+                ->with('error', 'The uploaded file is empty.');
+        }
+
+        $header = array_map(
+            static fn ($value) => trim((string) ($value ?? '')),
+            $data[0]
+        );
+
+        // Remove a UTF-8 BOM from the first column, if present.
+        $header[0] = preg_replace('/^\xEF\xBB\xBF/', '', $header[0]);
+
+        unset($data[0]);
         $expectedFields = [
             "*Order Id",
             "Order Date [DD-MM-YYYY] (Optional)",
@@ -1882,30 +2443,34 @@ class OrderController extends Controller
         $errorRows = [];
         $rows = [];
         foreach ($data as $index => $row) {
-            //$rowData = array_combine($header, array_map("trim", $row));
-            $trimmedRow = array_map("trim", $row);
-            // Skip empty or malformed rows
-            if (!is_array($trimmedRow) || count($header) !== count($trimmedRow)) {
-                \Log::error('Skipping invalid row during import', [
-                    'header_count' => count($header),
-                    'row_count' => count($trimmedRow),
-                    'row_raw' => $row,
-                    'row_trimmed' => $trimmedRow,
-                    'line_index' => $index,
-                ]);
+            $trimmedRow = array_map(
+                static fn ($value) => trim((string) ($value ?? '')),
+                $row
+            );
+
+            // Skip completely empty rows, preserving values such as "0".
+            if (count(array_filter($trimmedRow, static fn ($value) => $value !== '')) === 0) {
+                continue;
+            }
+
+            if (count($header) !== count($trimmedRow)) {
+                // Normalize only for the error report; do not import this row.
+                $reportRow = array_slice(
+                    array_pad($trimmedRow, count($header), ''),
+                    0,
+                    count($header)
+                );
 
                 $errorRows[] = array_merge(
                     ['Error' => 'Header and data column count mismatch'],
-                    array_combine(array_pad($header, count($trimmedRow), ''), $trimmedRow + array_fill(0, count($header), ''))
+                    array_combine($header, $reportRow)
                 );
 
                 continue;
             }
 
             $rowData = array_combine($header, $trimmedRow);
-
             $orderDate = $rowData["Order Date [DD-MM-YYYY] (Optional)"];
-        
             $rowValidation = $this->validateRow($rowData);
         
             if (!$rowValidation["valid"]) {
@@ -1972,8 +2537,14 @@ class OrderController extends Controller
                 );
                 continue;
             }
+            $product_name = $this->cleanProductName($rowData["*Product Name"]);
+            $tax = (float) $rowData["Tax %"];
+            if($tax>=1){
+                $tax = round($tax/100,2);
+
+            }
             $order_products[$rowData["*Order Id"]][] = [
-                "product_name" => $rowData["*Product Name"],
+                "product_name" => $product_name,
                 "sku" => $rowData["*Product SKU"],
                 "line_item_id"=>null,
                 "unit_price" =>
@@ -1988,9 +2559,7 @@ class OrderController extends Controller
                     ? $rowData["Shipping Charges(Per Order)"]
                     : 0,
                 "hsn" => $rowData["HSN Code"] ?? "",
-                "tax_rate" => !empty($rowData["*Tax %"])
-                    ? $rowData["*Tax %"]
-                    : 0,
+                "tax_rate" => $tax,
                 "tax_name" => null,
                 "tax_type" => 0,
                 "tax_amount" => 0,
@@ -2007,7 +2576,7 @@ class OrderController extends Controller
             $subtotal = $price * $quantity;
             $discount = (float) $rowData["Total Discount (Per Order)"];
             $shipping = (float) $rowData["Shipping Charges(Per Order)"];
-            $tax = (float) $rowData["Tax %"];
+            
             $codCharges = (float) $rowData["COD Charges(Per Order)"];
             $giftwrap = (float) $rowData["Gift Wrap Charges(Per Order)"];
             $order_totals = [];
@@ -2260,7 +2829,7 @@ class OrderController extends Controller
         // Inject selectedOrderIds into filters so the export logic picks them
         $filters['selectedOrderIds'] = $selectedOrderIds;
 
-        $fileName = "Orders_csv" . "_" . time() . ".csv";
+        $fileName = "Orders_csv" . "_" . time() . ".xlsx";
 
         return Excel::download(new OrderExport($query, $queryFilters, $filters), $fileName);
     }
@@ -2359,6 +2928,7 @@ class OrderController extends Controller
     }
     public function shippedOrders(Request $request)
     {
+        $company_id = session('company_id');
         $manifest_ids = $request->manifest_ids ?? [];
         if ($manifest_ids && !is_array($manifest_ids)) {
             $manifest_ids = [$manifest_ids];
@@ -2378,6 +2948,44 @@ class OrderController extends Controller
         }
         $order_ids = ManifestOrder::whereIn('manifest_id', $manifest_ids)->pluck('order_id');       
         Order::whereIn("id", $order_ids)->update(["status_code" => $status]);
+
+        $whatsapp_template = WhatsappTemplate::where('template_name', 'S')
+            ->where('language_code', 'en')
+            ->where('provider_status', 'approved')
+            ->where('status', 1)
+            ->where('company_id', $company_id)
+            ->first();
+
+        if ($whatsapp_template) {
+            $manageTracking = ManageTrackingPage::where("status", 1)->where("company_id", $company_id)->first();
+            $domain = $manageTracking->website_domain??'pm';
+            $baseurl = env('APP_URL').'/'.$domain.'/track/';
+            $orders = Order::with('shipmentInfo')
+                ->whereIn('id', $order_ids)
+                ->get();
+
+            if ($orders->isNotEmpty()) {
+
+                foreach ($orders as $order) {
+                    $notificationdata = [];
+                    $url = $baseurl.$order->shipmentInfo->tracking_id;
+                    $notificationdata['company_id'] = $order->company_id;
+                    $notificationdata['current_status_code'] = 'S';
+                    $notificationdata['old_current_status_code'] = 'M';
+                    $notificationdata['order_id'] = $order->id;
+                    $notificationdata['shipment_id'] = $order->shipmentInfo->id ?? '';
+                    $notificationdata['tracking_id'] = $order->shipmentInfo->tracking_id ?? '';
+                    $notificationdata['tracking_url'] = $url;
+                    $notificationdata['expected_delivery_date'] = $order->shipmentInfo->edd ?? '';
+                    $notificationdata['domain'] = $domain;
+                    WhatsappHelper::shipmentDispatched(
+                        $order,
+                        $notificationdata,
+                        $whatsapp_template
+                    );
+                }
+            }
+        }
         session()->flash("success", "Order has been shipped successfully.");
         return response()->json([
             "success" => true,
@@ -2425,6 +3033,49 @@ class OrderController extends Controller
         
         return view("seller.orders.unfulfilled", ["orders" => $orders]);
     }
+    public function fulfilled_orders($order_id = null)
+    {
+        $companyId = session("company_id");
+
+        $order = Order::with(["shipmentInfo", "channelSetting"])
+            ->whereHas("shipmentInfo", function ($query) {
+                $query->where("fulfillment_status", 3);
+            })
+            ->where("id", $order_id)
+            ->where("company_id", $companyId)
+            ->first();
+
+        if (!$order) {
+            session()->flash("error", "Order not found.");
+            return redirect()->route("unfulfilled_orders");
+        }
+
+        $website_domain = ManageTrackingPage::where("company_id", $companyId)
+            ->where("status", 1)
+            ->value("website_domain");
+
+        $courier_settings = CourierSetting::where("courier_id", $order->courier_id)->first();
+
+        $trackingInfo = [
+            "order_id" => $order->order_id,
+            "company_id" => $order->company_id,
+            "vendor_order_id" => $order->vendor_order_id,
+            "courier_id" => $order->courier_id,
+            "tracking_number" => $order->tracking_id,
+            "courier" => $order->courier_title,
+            "courier_code" => optional($courier_settings)->courier_code,
+            "channel_code" => strtolower($order->channel_name),
+            "website_domain" => $website_domain ?: '',
+        ];
+
+        $shopifyController = new ShopifyOrderSyncController();
+        $shopifyController->fulfillOrder($order->channelSetting, $trackingInfo);
+
+        return response()->json([
+            "success" => true,
+            "message" => "Order fulfilled successfully"
+        ]);
+    }
     public function buyer_invoice()
     {
         $companyId = session("company_id");
@@ -2439,7 +3090,8 @@ class OrderController extends Controller
             $companyId
         )->first();
 
-        return view("seller.orders.buyer_invoice", compact("buyerInvoiceSettings"));
+        $settings = json_decode(optional($buyerInvoiceSettings)->extra_details, true);
+        return view("seller.orders.buyer_invoice", compact("buyerInvoiceSettings","settings"));
     }
     public function store_buyer_invoice(Request $request)
     {
@@ -2458,13 +3110,17 @@ class OrderController extends Controller
                 "start_from",
                 "invoice_type"
             );
+            $extraDetails=[
+                "notes" => $request->post("notes")??'',
+            ];
             $data["prefix"] = $data["prefix"] ?? null;
             $data["start_from"] = $data["start_from"] ?? null;
+            $data["extra_details"] = json_encode($extraDetails);
 
             // Create or update the buyer invoice setting
             BuyerInvoiceSetting::updateOrCreate(
                 ["company_id" => $companyId],
-                $data + ["company_id" => $companyId]
+                $data + ["company_id" => $companyId],
             );
 
             return redirect()
@@ -2510,11 +3166,16 @@ class OrderController extends Controller
                 'hide_shipper_mobile' => $request->has('hide_shipper_mobile'),
                 'hide_return_address' => $request->has('hide_return_address'),
                 'hide_product_name'   => $request->has('hide_product_name'),
+                'hide_product_details'=> $request->has('hide_product_details'),
                 'hide_product_sku'    => $request->has('hide_product_sku'),
                 'enable_logo'           => $request->has('enable_logo'),
                 'enable_order_id_barcode'    => $request->has('enable_order_id_barcode'),
                 'order_notes'    => $request->has('order_notes'),
-                'auto_shipped'    => $request->has('auto_shipped'),
+              //  'auto_shipped'    => $request->has('auto_shipped'),
+                'breadth'    => $request->breadth,
+                'height'    => $request->height,
+                'length'    => $request->length,
+                'weight'    => $request->weight,
                 'notes'    => $request->post('notes'),
             ];
             $settings = BuyerShippingLabelSetting::updateOrCreate(
@@ -2764,6 +3425,7 @@ class OrderController extends Controller
                     $newOrder->vendor_order_number = $newOrder->vendor_order_number.'C';
                     $newOrder->channel_id = $settings->channel_id;
                     $newOrder->status_code = 'N';
+                    $newOrder->channel_order_date=now();
                     $newOrder->created_at = now();
                     $newOrder->updated_at = now();
                     $newOrder->save();
@@ -3083,65 +3745,446 @@ protected function recalculateOrderTotal(int $orderId): void
             'packages' => $packages
         ], 200);
     }
-
-    // POST /orders/{order}/packages
-    public function storePackages(Request $request, Order $order)
+   
+    public function bulkStorePackages(Request $request)
     {
         $validated = $request->validate([
+            'order_ids' => 'required|array|min:1',
+            'order_ids.*' => 'required|exists:orders,id',
             'packages' => 'required|array|min:1',
             'packages.*.package_count' => 'required|integer|min:1|max:25',
-            'packages.*.length'        => 'required|numeric|min:0',
-            'packages.*.breadth'       => 'required|numeric|min:0',
-            'packages.*.height'        => 'required|numeric|min:0',
-            'packages.*.dead_weight'   => 'required|numeric|min:0',
+            'packages.*.length' => 'required|numeric|min:0',
+            'packages.*.breadth' => 'required|numeric|min:0',
+            'packages.*.height' => 'required|numeric|min:0',
+            'packages.*.dead_weight' => 'required|numeric|min:0',
         ]);
 
         DB::beginTransaction();
-        try {
-            // Delete existing packages for this order
-            $order->packages()->delete();
 
-            $allPackages = [];
+        try {
+            // Build package data once since all selected orders
+            // will receive the same package configuration.
+            $packagesData = [];
             $packageCode = 1;
 
-            foreach ($validated['packages'] as $pkg) {
-                for ($i = 1; $i <= $pkg['package_count']; $i++) {
-                    $allPackages[] = [
+            foreach ($validated['packages'] as $package) {
+                for ($i = 0; $i < $package['package_count']; $i++) {
+                    $packagesData[] = [
                         'package_code' => $packageCode++,
-                        'length'       => $pkg['length'],
-                        'breadth'      => $pkg['breadth'],
-                        'height'       => $pkg['height'],
-                        'dead_weight'  => $pkg['dead_weight'],
-                        'created_at'   => now(),
-                        'updated_at'   => now(),
+                        'length' => $package['length'],
+                        'breadth' => $package['breadth'],
+                        'height' => $package['height'],
+                        'dead_weight' => $package['dead_weight'],
+                        'created_at' => now(),
+                        'updated_at' => now(),
                     ];
                 }
             }
 
-            // Bulk insert packages for this order
-            $order->packages()->createMany($allPackages);
-
-            // Update order package summary (for first package)
             $firstPackage = $validated['packages'][0];
-            $order->update([
-                'package_type'     => count($allPackages) > 1 ? 'MPS' : 'SPS',
-                'package_length'   => $firstPackage['length'],
-                'package_breadth'  => $firstPackage['breadth'],
-                'package_height'   => $firstPackage['height'],
-                'package_dead_weight' => $firstPackage['dead_weight'],
-            ]);
+
+            $orders = Order::whereIn('id', $validated['order_ids'])->get();
+
+            foreach ($orders as $order) {
+
+                // Delete existing packages
+                $order->packages()->delete();
+
+                // Create new packages
+                $order->packages()->createMany($packagesData);
+
+                // Update order summary
+                $order->update([
+                    'package_type' => count($packagesData) > 1 ? 'MPS' : 'SPS',
+                    'package_length' => $firstPackage['length'],
+                    'package_breadth' => $firstPackage['breadth'],
+                    'package_height' => $firstPackage['height'],
+                    'package_dead_weight' => $firstPackage['dead_weight'],
+                ]);
+            }
 
             DB::commit();
+            session()->flash("success", "Packages updated successfully.");
+            return response()->json([
+                'success' => true,
+                'message' => 'Packages updated successfully.'
+            ]);
 
-            session()->flash("success", "Packages updated successfully for Order ID: " . $order->vendor_order_number);
-            return response()->json(['message' => 'Packages updated successfully'], 200);
         } catch (\Throwable $e) {
+
             DB::rollBack();
-            session()->flash("error", "Failed to update packages for Order ID: " . $order->vendor_order_number);
-            return response()->json(['message' => 'Failed to update packages', 'error' => $e->getMessage()], 500);
+
+            Log::error('Bulk package update failed.', [
+                'order_ids' => $validated['order_ids'],
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+            session()->flash("error", "Failed to update packages.".$e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to update packages.',
+                'error' => config('app.debug') ? $e->getMessage() : null,
+            ], 500);
         }
+    }
+    public function shipmentCreate(Request $request, OrderService $orderService)
+    {
+        $user = Auth::user();
+        $companyId = $user->company_id;
+        $rules = [
+            'vendor_order_number' => 'required|string|max:191',
+            'channel_id' => 'required|integer|exists:channels,id',
+            'payment_mode' => 'required|string|in:prepaid,cod',
+            'pickup_location_title' => 'required|string|exists:pickup_locations,location_title',
+            'delivery_location_title' => 'required|string|exists:pickup_locations,location_title',
+            'courier_id' => 'required|integer|exists:couriers,id',
+            'notes' => 'nullable|string|max:255',
+            'currency_code' => 'required|string|min:3|max:3',
+            'package_dead_weight' => 'nullable|numeric|min:0.001', 
+            'box' => 'required|integer|min:1',  
+            'product_name' => 'nullable|string',  
+            'quantity' => 'required|integer|min:1',
+            'order_total' => 'nullable|numeric|min:0',
+        ];
+        try {
+            $order = $request->validate($rules);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            dd($e->errors());
+        }
+       // $order = $request->validate($rules);
+        //return $order;
+        // validate request
+        // $rules = [
+        //     'fullname' => 'nullable|string|max:191',
+        //     'email' => 'nullable|email|max:191',
+        //     'phone_number' => 'nullable|string|min:10|max:10',
+        //     's_fullname' => 'required|string|max:191',
+        //     's_company' => 'nullable|string|max:191',
+        //     's_complete_address' => 'required|string',
+        //     's_landmark' => 'nullable|string|max:255',
+        //     's_phone' => 'required|string|max:10',
+        //     's_zipcode' => 'nullable|string|max:6',
+        //     's_city' => 'nullable|string|max:100',
+        //     's_state_code' => 'nullable|string',
+        //     's_country_code' => 'nullable|string',
+        //     'b_fullname' => 'nullable|string|max:191',
+        //     'b_company' => 'nullable|string|max:191',
+        //     'b_complete_address' => 'nullable|string',
+        //     'b_landmark' => 'nullable|string|max:255',
+        //     'b_phone' => 'nullable|string|max:10',
+        //     'b_zipcode' => 'nullable|string|max:6',
+        //     'b_city' => 'nullable|string|max:100',
+        //     'b_state_code' => 'nullable|string',
+        //     'b_country_code' => 'nullable|string',
+        //     'package_length' => 10,
+        //     'package_breadth' => 10,
+        //     'package_height' => 10,
+        //     'products' => 'required|array|min:1',
+        //     'products.*.product_name' => 'required|string|max:255',
+        //     'products.*.sku' => 'required|string|max:191',
+        //     'products.*.hsn' => 'nullable',
+        //     'products.*.quantity' => 'required|integer|min:1',
+        //     'products.*.unit_price' => 'required|numeric|min:0',
+        //     'products.*.tax_rate' => 'nullable|numeric|min:0',
+        //     'products.*.tax_amount' => 'nullable|numeric|min:0',
+        //     'products.*.total_price' => 'required|numeric|min:0',
+        //     "sub_total"=>'nullable|numeric|min:0',
+        // ];
+        
+
+        $order = $request->validate($rules);
+        $quantity = $request->quantity?:1;
+        $unit_price = round($request->total_price/$quantity,2);
+        $order['products'][0] = [
+            "product_name"=>$request->product_name?:"Apparel",
+            "sku"=>"",
+            "hsn"=>"",
+            "quantity"=>$request->quantity?:1,
+            "unit_price"=>$unit_price,
+            "tax_rate"=>0,
+            "tax_amount"=>0,
+            "total_price"=>$request->total_price,
+        ];
+
+        #return $order;
+        // check if order already exists
+        $existorder = $orderService->isOrderAlreadyImported(
+            $order['vendor_order_number'],
+            $companyId,
+            $order['channel_id']
+        );
+        $order['vendor_order_id'] = $order['vendor_order_number'];
+        $order['channel_order_date'] = NOW();
+        $order['order_products'] = $order['products'];
+        if ($existorder) {
+            return response()->json(
+                    [
+                        "success" => true,
+                        "order_id" => $order['vendor_order_id']
+                    ],
+                    201
+                );
+        }
+
+        try {            
+            $order['phone_number'] = $order['phone_number']?:$order['s_phone'];
+            $order['fullname'] = $order['fullname']?:$order['s_fullname'];        
+            // normalize totals from validated data (use hidden fields where appropriate)
+            $order_subtotal = $total = isset($order['order_total']) ? (float) $order['order_total'] : 0.0;
+           
+            $order_discount = 0;
+            $order_shipping_charges = 0;
+            $cod_charges =0;
+            $giftwrap = 0;
+
+            // build order_totals array
+            $order['order_totals'] = [
+                ['title' => 'Subtotal', 'code' => 'sub_total', 'value' => $order_subtotal, 'sort_order' => 1],
+                ['title' => 'Total', 'code' => 'total', 'value' => $total, 'sort_order' => 9],
+            ];            
+
+            // buyer invoice settings
+            $buyer_invoice_settings = BuyerInvoiceSetting::where('company_id', $companyId)->first();
+            $invoice_type = $buyer_invoice_settings->number_type ?? 'order_number';
+            $invoice_prefix = '';
+            $invoice_start_from = '';
+
+            if ($invoice_type === 'custom_number') {
+                $invoice_prefix = $buyer_invoice_settings->prefix ?? '';
+                $invoice_start_from = $buyer_invoice_settings->start_from ?? '';
+            }
+
+            $order['invoice_type'] = $invoice_type;
+            $order['invoice_prefix'] = $invoice_prefix;
+            $order['invoice_start_from'] = $invoice_start_from;
+
+            // create order via service — expect created order returned
+            $createdOrder = $orderService->createOrder($order, $companyId);
+
+            // if service returns created model, redirect to order view
+            if ($createdOrder && isset($createdOrder->id)) {              
+                return response()->json(
+                    [
+                        "success" => true,
+                        "errors" => 'Order has been created successfully!'
+                    ],
+                    201
+                );
+            }
+            
+        } catch (\Exception $e) {
+             return response()->json(
+                    [
+                        "success" => false,
+                        "errors" => $e->getMessage(),
+                    ],
+                    422
+                );
+        }
+    }
+    public function deleteOrders(Request $request)
+    {
+        $companyId = session('company_id');
+        $order_ids = $request->order_ids ?? [];
+        if ($order_ids && !is_array($order_ids)) {
+            $order_ids = [$order_ids];
+        }
+        
+        if (empty($order_ids) || !is_array($order_ids)) {
+            session()->flash("error", "Invalid or missing order IDs.");
+            return;
+        }
+        
+        if (!empty($order_ids)) {
+            Order::whereIn('id', $order_ids)
+            ->where('company_id', $companyId)
+            ->where('status_code', 'N')
+            ->forceDelete();
+
+        }
+        session()->flash("success", "Order has been deleted successfully.");
+        return response()->json([
+            "success" => true,
+            "message" => session("success"), // Send the success message
+        ]);
+    }
+    public function cleanProductName($text)
+    {
+        // 1️⃣ Convert to UTF-8
+        $text = mb_convert_encoding($text, 'UTF-8', 'UTF-8');
+
+        // 2️⃣ Replace visible ? just in case
+        $text = str_replace('?', ' ', $text);
+
+        // 3️⃣ Normalize spaces
+        $text = preg_replace('/\s+/', ' ', $text);
+
+        // 4️⃣ Trim
+        return trim($text);
+    }
+    public function update_address($website_domain, $order_id)
+    {
+        $manageTrackingPage = ManageTrackingPage::where(
+            'website_domain',
+            $website_domain
+        )->first();
+
+        if (!$manageTrackingPage) {
+            abort(404);
+        }
+
+        $company_id = $manageTrackingPage->company_id ?? 0;
+
+        $order = Order::where('id', $order_id)
+            ->where('company_id', $company_id)
+            ->first();
+        $jsonData = json_decode($manageTrackingPage->json_data, true);
+        $states = State::where('status',1)->where('country_code','IN')->get();       
+        if (!$order) {
+            return view(
+                'seller.orders.update_address',
+                compact(
+                    'order',
+                    'states',
+                    'manageTrackingPage',
+                    'jsonData',
+                    'website_domain'
+                )
+            );
+        }
+        if($company_id == 13){
+            $order->s_complete_address = '';
+        }
+
+        
+        return view(
+            'seller.orders.update_address',
+            compact(
+                'order',
+                'states',
+                'manageTrackingPage',
+                'jsonData',
+                'website_domain'
+            )
+        );
+    }
+    public function save_updated_address(Request $request, $website_domain, $order_id)
+    {
+        $request->validate([
+            'address' => 'required|string|min:25|max:500',
+            'state' => 'required|string|size:2',
+            'city' => 'required|string|max:50',
+            'pincode' => ['required', 'digits:6', 'regex:/^[1-9][0-9]{5}$/'],
+        ]);
+        
+        $order = Order::where('id',$order_id)->where('status_code','N')->first();
+        if(!$order){
+            return redirect()->route('update_address', [$website_domain, $order_id])->with('error', 'You cannot update the address because the order has already been shipped.');
+        }
+        $order->s_complete_address = trim($request->address);
+        $order->s_city = trim($request->city);
+        $order->s_state_code = trim($request->state);
+        $order->s_zipcode = trim($request->pincode);
+        $order->address_confirm = 2;
+        $order->save();
+        $template = WhatsappTemplate::where('company_id', $order->company_id)
+            ->where('template_name', 'WACT')
+            ->where('provider_status', 'approved')
+            ->where('status', 1)
+            ->first();
+        $s_complete_address = trim($request->address);
+        if($order->s_landmark){
+            $s_complete_address .=','.$order->s_landmark;
+        }
+        if($request->city){
+            $s_complete_address .=','.$request->city;
+        }
+        if($request->state){
+            $s_complete_address .=','.$request->state;
+        }
+        if($request->pincode){
+            $s_complete_address .=','.$request->pincode;
+        }
+        if($template){            
+            $temdata = [
+            'tracking_id' => '',
+            'tracking_url' => '',       
+            'current_status_code'=>$order->status_code??'',
+            'old_current_status_code'=>'',
+            'shipping_address' => $s_complete_address,
+            'expected_delivery_date' => ''
+            ];
+            WhatsappHelper::shipmentDispatched($order, $temdata,$template);
+
+
+        }else{
+            $message='Thank you, your order address has been successfully updated. We will process the shipment, and you will receive further updates on the next steps.';
+            $mobile = $order->s_phone??$order->b_phone;
+            app(WhatsappService::class)->sendText($order->company_id,$mobile,$message);
+            \Log::error($message);
+        }
+        return redirect()->route('update_address', [$website_domain, $order_id])->with('success', 'Address updated successfully');
+    }
+    public function get_pincode($pincode)
+    {
+        $pincodes =$pincodes = Pincode::join('states as s', function ($join) {
+            $join->on('s.state_code', '=', 'pincodes.state_code')
+                ->where('s.country_code', 'IN');
+        })
+        ->where('pincodes.pincode',$pincode)
+        ->select('pincodes.*', 's.name as state_name')
+        ->get();
+        $response = [
+            "Status" => $pincodes->isNotEmpty() ? "Success" : "Error",
+            "PostOffice" => $pincodes->isNotEmpty() ? $pincodes : null,
+            "Message" => $pincodes->isNotEmpty()
+                ? "Number of pincode(s) found: " . $pincodes->count()
+                : "No records found"
+        ];
+        return response()->json([$response], 200);
+    }
+
+    public function updateTags(Request $request, int $orderId)
+    {
+        // Use the company selected in the authenticated seller session.
+        $companyId = session('company_id');       
+
+        $order = Order::query()
+            ->where('company_id', $companyId)
+            ->where('id', $orderId)
+            ->firstOrFail();
+
+        $validated = $request->validate([
+            // An empty array is allowed so all tags can be removed.
+            'tags' => ['present', 'array', 'max:20'],
+            'tags.*' => ['required', 'string', 'max:50', 'not_regex:/,/'],
+        ]);
+
+        $tags = collect($validated['tags'])
+            ->map(fn ($tag) => trim($tag))
+            ->filter(fn ($tag) => $tag !== '')
+            ->uniqueStrict()
+            ->values();
+
+        $tagString = $tags->implode(',');
+
+        // Safe for a VARCHAR(255) column.
+        // Adjust this limit if your order_tags column has a different size.
+        if (mb_strlen($tagString) > 255) {
+            throw ValidationException::withMessages([
+                'tags' => 'All tags combined must not exceed 255 characters.',
+            ]);
+        }
+
+        $order->order_tags = $tagString;
+        $order->save();
+        session()->flash("success", "Order tags updated successfully.");
+        return response()->json([
+            'message' => 'Order tags updated successfully.',
+            'tags' => $tags->all(),
+        ]);
     }
 
 
-}
 
+}

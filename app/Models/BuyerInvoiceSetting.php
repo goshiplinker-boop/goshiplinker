@@ -19,5 +19,6 @@ class BuyerInvoiceSetting extends Model
         'start_from',
         'invoice_type',
         'company_id',
+        'extra_details'
     ];
 }

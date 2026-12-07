@@ -58,6 +58,18 @@
                             </div>
                         </div>
                     </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-4">
+                               <label for="notes" class="form-label">Notes</label>
+                               <textarea name="notes" id="notes" class="form-control" placeholder="Enter notes">{{ old('notes', $settings['notes'] ?? '') }}</textarea>
+                               @error('notes')
+                               <div class="alert alert-danger">{{ $message }}</div>
+                               @enderror
+                               <span class="invalid-feedback">{{__('message.buyer_invoice.error_invoice_series')}}</span>
+                            </div>
+                        </div>
+                    </div>
                     <div class="row" data-dependent="custom_number">
                         <div class="row">
                             <div class="col-md-6">
