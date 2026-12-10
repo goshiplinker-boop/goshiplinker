@@ -9,6 +9,7 @@ use Maatwebsite\Excel\Concerns\WithChunkReading;
 use Maatwebsite\Excel\Concerns\WithStrictNullComparison;
 use Maatwebsite\Excel\Concerns\Exportable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 use App\Models\Order;
 use App\Models\ShipmentStatus;
 use App\Models\ManifestOrder;
@@ -18,10 +19,15 @@ class OrderExport implements FromQuery, WithMapping, WithHeadings, WithChunkRead
 {
     use Exportable;
 
+    private const ADDRESS_RISK_DELIVERED_STATUSES = ['DEL'];
+    private const ADDRESS_RISK_RTO_STATUSES = ['RTO', 'RTOD'];
+
     protected $query;
     protected $shipmentStatuses;
+    protected $orderStatuses;
     protected $filters;
     protected $queryFilters;
+    protected $addressRiskScores = [];
 
     public function __construct($query, $queryFilters, $filters)
     {
@@ -29,12 +35,14 @@ class OrderExport implements FromQuery, WithMapping, WithHeadings, WithChunkRead
         $this->queryFilters = $queryFilters;
         $this->filters = $filters;
         $this->shipmentStatuses = DB::table('shipment_statuses')->pluck('name', 'code');
+        $this->orderStatuses = DB::table('order_statuses')->pluck('status_name', 'status_code');
     }
 
-    public function query()
+    public function query(): \Illuminate\Database\Query\Builder|\Illuminate\Database\Eloquent\Builder|\Illuminate\Database\Eloquent\Relations\Relation
     {
         $query = $this->query;
-        $filters = $this->filters;        
+        $filters = $this->filters;    
+        //\Log::info('Export Filters: ', $filters);    
         // Apply basic filters
         foreach ($this->queryFilters as $key => $value) {
             is_array($value)
@@ -42,14 +50,50 @@ class OrderExport implements FromQuery, WithMapping, WithHeadings, WithChunkRead
                 : $query->where($key, $value);
         }
         $query->whereNull('orders.deleted_at');
+        $tab = $filters['tab'] ?? 'new';
+        $date_type = $filters['date_type'] ?? 'customer_order_date';
+        if($date_type=='order_sync_date'){
+            if (isset($filters['startDate']) && !empty($filters['startDate'])) {
+                $query->where("orders.created_at", ">=", $filters['startDate']);
+            }
+            if (isset($filters['endDate']) && !empty($filters['endDate'])) {
+                $query->where("orders.created_at", "<=", $filters['endDate'] . " 23:59:59");
+            }  
 
-        // Date filters — explicitly on orders table
-        if (isset($filters['startDate']) && !empty($filters['startDate'])) {
-            $query->where("orders.channel_order_date", ">=", $filters['startDate']);
+        }elseif(($tab=='readytoship' || $tab=='shipped' || $tab=='all') && $date_type=='courier_booking_date'){
+            if (isset($filters['startDate']) && !empty($filters['startDate'])) {
+                $query->whereHas('shipmentInfo', function ($q) use ($filters) {
+                    $q->where('shipment_info.created_at', ">=", $filters['startDate']);
+                });
+            }
+            if (isset($filters['endDate']) && !empty($filters['endDate'])) {
+                $query->whereHas('shipmentInfo', function ($q) use ($filters) {
+                    $q->where('shipment_info.created_at', "<=", $filters['endDate'] . " 23:59:59");
+                });
+            }
+            
+        }elseif(($tab=='manifested' || $tab=='all') && $date_type=='manifested_date'){
+            if (isset($filters['startDate']) && !empty($filters['startDate'])) {
+                $query->whereHas('manifests', function ($q) use ($filters) {
+                    $q->where('manifests.created_at', ">=", $filters['startDate']);
+                });
+            }
+            if (isset($filters['endDate']) && !empty($filters['endDate'])) {
+                $query->whereHas('manifests', function ($q) use ($filters) {
+                    $q->where('manifests.created_at', "<=", $filters['endDate'] . " 23:59:59");
+                });
+            }
+            
+        }else{
+            if (isset($filters['startDate']) && !empty($filters['startDate'])) {
+                $query->where("orders.channel_order_date", ">=", $filters['startDate']);
+            }
+            if (isset($filters['endDate']) && !empty($filters['endDate'])) {
+                $query->where("orders.channel_order_date", "<=", $filters['endDate'] . " 23:59:59");
+            } 
         }
-        if (isset($filters['endDate']) && !empty($filters['endDate'])) {
-            $query->where("orders.channel_order_date", "<=", $filters['endDate'] . " 23:59:59");
-        }  
+
+         
         /* Phone number (FIXED grouping) */
         if (!empty($filters['phone_number'])) {
             $query->where(function ($q) use ($filters) {
@@ -57,7 +101,6 @@ class OrderExport implements FromQuery, WithMapping, WithHeadings, WithChunkRead
                 ->orWhere('orders.b_phone', $filters['phone_number']);
             });
         }
-
         // Payment mode
         if (!empty($filters['payment_mode'])) {
             if ($filters['payment_mode'] === 'cod') {
@@ -88,18 +131,37 @@ class OrderExport implements FromQuery, WithMapping, WithHeadings, WithChunkRead
         if (!empty($filters['channel_id'])) {
             $query->where('orders.channel_id', $filters['channel_id']);
         }
-
+        /* COD Confirmation Status */
+        if (!empty($filters['cod_confirm'])) {
+            $query->where('orders.cod_confirm', (int) $filters['cod_confirm']);
+        }
+         /* Address Confirmation Status */
+        if (!empty($filters['address_confirm'])) {
+            $query->where('orders.address_confirm', (int) $filters['address_confirm']);
+        }
+        /* state filter */
+        if (!empty($filters['state_code'])) {
+            $query->where('orders.s_state_code', $filters['state_code']);
+        }
+        if (!empty($filters['order_state_codes_not_in'])) {
+            $query->where('orders.s_state_code', '!=', $filters['order_state_codes_not_in']);
+        }
         // Courier IDs
         if (!empty($filters['courier_ids'])) {
             $query->whereHas('shipmentInfo', function ($q) use ($filters) {
                 $q->whereIn('courier_id', explode(',', $filters['courier_ids']));
             });
         }
-        
         if (isset($filters['label_generated']) && $filters['label_generated'] !== '') {
-            $query->where('shipmentInfo.label_generated', (int) $filters['label_generated']);
+            $query->whereHas('shipmentInfo', function ($q) use ($filters) {
+                $q->where('label_generated', (int) $filters['label_generated']);
+            });
         }
-
+        if (isset($filters['risk_level']) && $filters['risk_level'] !== '') {
+            $query->whereHas('rtoRecommendation', function ($q) use ($filters) {
+                $q->where('risk_level', (int) $filters['risk_level']);
+            });
+        }
         // Tracking numbers
         if (!empty($filters['tracking_numbers'])) {
             $query->whereHas('shipmentInfo', function ($q) use ($filters) {
@@ -136,37 +198,55 @@ class OrderExport implements FromQuery, WithMapping, WithHeadings, WithChunkRead
                 $q->where('sku', 'LIKE', '%' . $filters['sku'] . '%');
             });
         }
-
-        // Order tags
-        if (!empty($filters['order_tags'])) {
-            $tags = array_map('trim', explode(',', $filters['order_tags']));
-            $query->whereIn('orders.order_tags', $tags);
+        // product name filter
+        if (!empty($filters['product_name'])) {
+            $query->whereHas('orderProducts', function ($q) use ($filters) {
+                $q->where('product_name', 'LIKE', '%' . $filters['product_name'] . '%');
+            });
         }
+
+        // Order tags        
+        if (!empty($filters['order_tags'])) {
+            $orderTags = array_map('trim', explode(',', $filters['order_tags']));
+
+            $query->where(function ($q) use ($orderTags) {
+                foreach ($orderTags as $tag) {
+                    $q->orWhereRaw('FIND_IN_SET(?, orders.order_tags)', [$tag]);
+                }
+            });
+        }
+
 
         // Order weight
         if (!empty($filters['order_weight'])) {
-            $weights = array_map('trim', explode('-', $filters['order_weight']));
-            if (count($weights) === 2) {
-                $query->whereBetween('orders.package_dead_weight', [$weights[0], $weights[1]]);
+            $order_weights = array_map('trim', explode('-', $filters['order_weight']));
+            
+            if (count($order_weights) == 2) {
+                $query->where('orders.package_dead_weight', '>=', $order_weights[0]);
+                $query->where('orders.package_dead_weight', '<=', $order_weights[1]);
             } else {
-                $query->where('orders.package_dead_weight', '>', $weights[0]);
-            }
+                $query->where('orders.package_dead_weight', '>', $order_weights[0]);
+            }           
         }
 
         // Order history
         if (!empty($filters['order_history'])) {
-            $history = (int) $filters['order_history'];
-            $query->whereRaw(
-                '(SELECT COUNT(id) FROM orders o2 WHERE o2.customer_id = orders.customer_id) ' . ($history <= 3 ? '=' : '>=') . ' ?',
-                [$history]
-            );
+            $order_history = $filters['order_history'];            
+            if ($order_history <= 3) {
+                $query->where(DB::raw('(SELECT count(id) FROM orders WHERE customer_id = orders.customer_id)'), '=', $order_history);
+            } else {
+                $query->where(DB::raw('(SELECT count(id) FROM orders WHERE customer_id = orders.customer_id)'), '>=', $order_history);
+            }
         }
+
+        $query->orderBy('orders.channel_order_date', 'desc');
 
         // Load relationships
         $query->with([
             'orderProducts',
             'orderTotals',
-            'shipmentInfo.courierSetting',
+            'shipmentInfo.courierSetting.courier',
+            'rtoRecommendation',
             'manifestOrders',
             'manifests',
             'channelSetting',
@@ -179,6 +259,7 @@ class OrderExport implements FromQuery, WithMapping, WithHeadings, WithChunkRead
     {
         $shipment_status = optional($order->shipmentInfo)->current_status;
         $current_status_date = optional($order->shipmentInfo)->current_status_date;
+        $current_status_date = ($current_status_date !='0000-00-00 00:00:00')?$current_status_date:'';
         $current_shipment_status = $this->shipmentStatuses[$shipment_status] ?? $shipment_status;
 
         return $order->orderProducts->map(function ($product) use ($order, $current_shipment_status, $current_status_date) {
@@ -186,6 +267,7 @@ class OrderExport implements FromQuery, WithMapping, WithHeadings, WithChunkRead
             if(!empty($current_shipment_status)){
                 $pickedup_date = optional($order->shipmentInfo)->pickedup_date;
             }
+            $order_status = $this->orderStatuses[$order->status_code] ?? $order->status_code;
             $dispatch_date = optional($order->shipmentInfo)->created_at;
             return [
                 $order->vendor_order_number,
@@ -226,14 +308,35 @@ class OrderExport implements FromQuery, WithMapping, WithHeadings, WithChunkRead
                 optional($order->shipmentInfo)->tracking_id,
                 $dispatch_date ? (new \DateTime($dispatch_date))->format('d-m-Y') : '',
                 $pickedup_date ? (new \DateTime($pickedup_date))->format('d-m-Y') : '',
-                $current_shipment_status,
+                $current_shipment_status?$current_shipment_status:$order_status,
                 $current_status_date ? (new \DateTime($current_status_date))->format('d-m-Y') : '',
                 optional($order->shipmentInfo)->pickedup_location_address,
+                implode(' | ', array_filter([
+                    $order->cod_confirm !== null
+                        ? match ($order->cod_confirm) {
+                            0 => 'Order Not Yet Confirmed',
+                            1 => 'Order Confirmed',
+                            2 => 'Order Cancelled',
+                            3 => 'Order Confirmation Failed',
+                            default => '',
+                        }
+                        : null,
+
+                    $order->address_confirm !== null
+                        ? match ($order->address_confirm) {
+                            0 => 'Address Not Yet Confirmed',
+                            1 => 'Address Confirmed',
+                            2 => 'Address Updated',
+                            3 => 'Address Confirmation Failed',
+                            default => '',
+                        }
+                        : null,
+                ])),
+                optional($order->rtoRecommendation)->risk_level,
                 $order->customer_ip_address,
             ];
         })->toArray();
     }
-
     public function headings(): array
     {
         return [
@@ -278,7 +381,9 @@ class OrderExport implements FromQuery, WithMapping, WithHeadings, WithChunkRead
             "Current Shipment Status",
             "Current Status Date",
             "Pick up Location Address",
-            "Customer IP Address"
+            "Whatsapp Verification Status",
+            "RTO Risk",
+            "Customer IP Address",
         ];
     }
 
