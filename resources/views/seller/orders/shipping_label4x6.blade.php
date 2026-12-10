@@ -60,7 +60,13 @@
          .product-table .sc{
          text-align: right;
          }
-         .d-none{display:none!important}
+         .label-number-footer {
+            position: absolute;
+            bottom: -35px;
+            right: -35px;
+            font-weight: 600;
+         }
+
       </style>
    </head>
    <body>
@@ -108,6 +114,10 @@
                Order Date: {{$orders->channel_order_date}}<br>
                Weight(Kg): {{$orders->package_dead_weight}}<br>
                Dimension(cm): {{$orders->package_length}}x{{$orders->package_breadth}}x{{$orders->package_height}}
+               @if(!empty($tariff))
+                  <br>
+                  Tariff: {{$tariff}}
+               @endif
             </td>
             <td width="50%">
                @if(empty($settings['hide_return_address']))                  
@@ -135,7 +145,9 @@
          </tr>
          @endif
       </table>
+     
       <table class="product-table" width="275">
+         @if(!isset($settings['hide_product_details']) || empty($settings['hide_product_details']))
          <thead>
             <tr>
                <th>#</th>
@@ -152,7 +164,7 @@
                <td class="text-left">{{ !empty($settings['hide_product_name']) ? 'xxxxx' : $product->product_name }}
                <br>{{ !empty($settings['hide_product_sku']) ? 'xxxxx' : $product->sku }}</td>
                <td>{{ !empty($settings['hide_order_amount']) ? 'xxxxxxx' : getCurrencySymbol($orders->currency_code) . number_format($product->unit_price, 2) }}</td>
-               <td>{{ !empty($settings['hide_order_amount']) ? 'xxxxxxx' : $product->quantity }} </td>
+               <td>{{ $product->quantity }} </td>
                <td class="text-right">{{ !empty($settings['hide_order_amount']) ? 'xxxxxxx' : getCurrencySymbol($orders->currency_code) .  number_format($product->total_price, 2) }}</td>
             </tr>
             @endforeach
@@ -168,7 +180,9 @@
             </tr>
             @endforeach
          </tbody>
+         @endif
       </table>
+      
       @if(isset($settings['order_notes']) && !empty($settings['order_notes']) && !empty($notes))
          <div class="footer-notes">
             <br> <b>Order Notes:</b>
@@ -182,5 +196,8 @@
          {!! $settings['notes'] !!}
       </div>
       @endif
+      <div class="label-number-footer">
+        {{$global_label_number}}
+      </div>
    </body>
 </html>

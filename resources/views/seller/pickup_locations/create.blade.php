@@ -180,6 +180,60 @@
                     <div class="row">
                         <div class="col-md-6">
                             <div class="mb-4">
+                                <label for="pickup_day" class="form-label">{{ __('message.add_location.pickup_day') }}</label>
+                                <select id="pickup_day" class="form-select" name="pickup_day" required>
+                                    <option value="">Select Pickup Day</option>
+                                    <option value="1">Same Day</option>
+                                    <option value="2">Next Day</option>
+                                </select>
+                                <span class="invalid-feedback">{{ __('message.add_location.pickup_day_error') }}</span>
+                            </div>
+                        </div>
+                        <!-- <div class="col-md-6">
+                            <div class="mb-4">
+                                <label for="default_location" class="form-label">{{__('message.add_location.pickup_time')}}</label>
+                                <input type="time" id="pickup_time" class="form-control" name="pickup_time" required>
+                                <span class="invalid-feedback"> {{__('message.add_location.pickup_time_error')}}</span>
+                            </div>
+                        </div> -->
+                        
+                        <div class="col-md-6">
+                            <div class="mb-4">
+                                <label for="courier_warehouse_id" class="form-label">Courier's Location ID <span class="form-label-secondary">(Optional)</span></label>
+                                <input type="text" class="form-control" name="courier_warehouse_id" placeholder="Courier's Location ID" value="{{ old('courier_warehouse_id', '') }}" >
+                                @error('courier_warehouse_id')
+                                <div class="text-danger">{{ $message }}</div>
+                                @enderror
+                                <span class="invalid-feedback">{{__('message.add_location.courier_warehouse_id_error')}}</span>
+                            </div>                            
+                        </div>                        
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-4">
+                                <label class="form-label">Is ToPay (Only for Bluedart)</label>
+                                <div class="input-group input-group-sm-vertical">
+                                    <label class="form-control" for="is_to_pay_active">
+                                        <span class="form-check">
+                                            <input type="radio" class="form-check-input" value="1" name="is_to_pay" {{ old('is_to_pay', '0') == '1' ? 'checked' : '' }} id="is_to_pay_active">
+                                            <span class="form-check-label">True</span>
+                                        </span>
+                                    </label>
+                                    <label class="form-control" for="is_to_pay_inactive">
+                                        <span class="form-check">
+                                            <input type="radio" class="form-check-input" value="0" name="is_to_pay" {{ old('is_to_pay', '0') == '0' ? 'checked' : '' }} id="is_to_pay_inactive">
+                                            <span class="form-check-label">False</span>
+                                        </span>
+                                    </label>
+                                </div>
+                                @error('is_to_pay')
+                                <div class="text-danger">{{ $message }}</div>
+                                @enderror
+                                <span class="invalid-feedback">{{__('message.error_is_to_pay')}}</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-4">
                                 <label for="default_location" class="form-label">{{__('message.add_location.default')}}</label>
                                 <div class="input-group input-group-sm-vertical">
                                     <label class="form-control" for="userAccountTypeRadio1">
@@ -200,37 +254,11 @@
                                 @enderror
                                 <span class="invalid-feedback">{{__('message.add_location.default_error')}}</span>
                             </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="mb-4">
-                                <label for="courier_warehouse_id" class="form-label">{{__('message.add_location.courier_warehouse_id')}}</label>
-                                <input type="text" class="form-control" name="courier_warehouse_id" placeholder="{{__('message.add_location.courier_warehouse_id_placeholder')}}" value="{{ old('courier_warehouse_id', '') }}" >
-                                @error('courier_warehouse_id')
-                                <div class="text-danger">{{ $message }}</div>
-                                @enderror
-                                <span class="invalid-feedback">{{__('message.add_location.courier_warehouse_id_error')}}</span>
-                            </div>                            
                         </div>                        
+                        
                     </div>
-                    <div class="row">
-                        <div class="col-md-6">
-                            <div class="mb-4">
-                                <label for="pickup_day" class="form-label">{{ __('message.add_location.pickup_day') }}</label>
-                                <select id="pickup_day" class="form-select" name="pickup_day" required>
-                                    <option value="">Select Pickup Day</option>
-                                    <option value="1">Same Day</option>
-                                    <option value="2">Next Day</option>
-                                </select>
-                                <span class="invalid-feedback">{{ __('message.add_location.pickup_day_error') }}</span>
-                            </div>
-                        </div>
-                        <!-- <div class="col-md-6">
-                            <div class="mb-4">
-                                <label for="default_location" class="form-label">{{__('message.add_location.pickup_time')}}</label>
-                                <input type="time" id="pickup_time" class="form-control" name="pickup_time" required>
-                                <span class="invalid-feedback"> {{__('message.add_location.pickup_time_error')}}</span>
-                            </div>
-                        </div> -->
+                     <div class="row">
+                        
                         <div class="col-md-6">
                             <div class="mb-4">
                                 <label for="location_statuses" class="form-label">{{__('message.status')}}</label>

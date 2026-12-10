@@ -8,7 +8,10 @@ use Illuminate\Http\Request;
 | Import Controllers
 |--------------------------------------------------------------------------
 */
-
+use App\Http\Controllers\Seller\Notifications\Whatsapp\WhatsappTemplateController;
+use App\Http\Controllers\Seller\Notifications\Whatsapp\WhatsappNotificationController;
+use App\Http\Controllers\Seller\Notifications\Whatsapp\BusinessProfileController;
+use App\Http\Controllers\Seller\NdrOrderController;
 use App\Http\Controllers\Seller\Auth\SellerAuthController;
 use App\Http\Controllers\Seller\CourierController;
 use App\Http\Controllers\Admin\PincodeMasterController;
@@ -78,6 +81,7 @@ Route::get('/seller/impersonate/{token}', [ImpersonationController::class, 'impe
         \App\Http\Middleware\VerifyCsrfToken::class
     ]);
 Route::group(['prefix' => 'seller', 'middleware' => ['isSeller']], function () {
+    Route::get('/postal_pincode/{pincode}', [OrderController::class, 'get_pincode'])->name('get_pincode');
 
     /*
     |--------------------------------------------------------------------------
@@ -191,13 +195,15 @@ Route::group(['prefix' => 'seller', 'middleware' => ['isSeller']], function () {
         Route::post('/archive', [OrderController::class, 'archiveOrders'])->name('archiveOrders');
         Route::post('/shipped', [OrderController::class, 'shippedOrders'])->name('shippedOrders');
         Route::post('/onhold', [OrderController::class, 'onholdOrders'])->name('onholdOrders');
-
+        Route::post('orders/delete', [OrderController::class, 'deleteOrders'])->name('deleteOrders');
         Route::match(['get', 'post'], '/', [OrderController::class, 'index'])->name('order_list');
 
         Route::get('/create', [OrderController::class, 'create'])->name('order_create');
         Route::post('/add', [OrderController::class, 'addOrder'])->name('order_add');
 
         Route::get('/{order}/edit', [OrderController::class, 'editOrder'])->name('order_edit');
+        Route::patch('/orders/{orderId}/tags', [OrderController::class, 'updateTags'])->name('orders.tags.update');
+        Route::post('/orders/bulk_packages', [OrderController::class, 'bulkStorePackages'])->name('bulk_packages_store');
         Route::put('/{order}', [OrderController::class, 'updateOrder'])->name('orders.update');
         Route::get('/{id}/view', [OrderController::class, 'view'])->name('order_view');
         Route::post('/store', [OrderController::class, 'store'])->name('order_store');
@@ -262,6 +268,8 @@ Route::group(['prefix' => 'seller', 'middleware' => ['isSeller']], function () {
 
     Route::get('company/edit', [CompanyController::class, 'edit'])->name('profile');
     Route::put('company/{company_id}/update', [CompanyController::class, 'update'])->name('companies.update');
+     Route::get('/vas/rto_score',[CompanyController::class, 'rto_score'])->name('rto_score');
+    Route::post('/vas_update',[CompanyController::class, 'updateVas'])->name('vas_update');
 
 
 
@@ -303,6 +311,22 @@ Route::group(['prefix' => 'seller', 'middleware' => ['isSeller']], function () {
             Route::post('/generatesms', [SmsController::class, 'Testsms'])->name('Test_sms');
 
         });
+          Route::prefix('whatsapp')->group(function () {
+                Route::get('/',[WhatsappTemplateController::class, 'index'])->name('whatsapp_list');
+
+                Route::get('/whatsapp_notifications',[WhatsappNotificationController::class, 'notifications'])->name('whatsapp_index');
+
+                Route::get('/whatsapp-notifications/{id}',[WhatsappNotificationController::class, 'show'])->name('whatsapp_show');
+                Route::post('/whatsapp-template/update-status', [WhatsappTemplateController::class, 'updateTemplateStatus'])->name('whatsapp_template_update_status');
+                Route::get('/whatsapp-notification-history/{order_id}', [WhatsappNotificationController::class, 'history'])->name('whatsapp_history');
+                Route::get('/whatsapp-notification-history-details/{order_id}', [WhatsappNotificationController::class, 'history_details'])->name('whatsapp_notification_history_details');
+                Route::get('/business_profile',[BusinessProfileController::class, 'index'])->name('business_profiles');
+                Route::get('/business_profile_create',[BusinessProfileController::class, 'create'])->name('business_profile_create');
+                Route::post('/business_profile', [BusinessProfileController::class, 'store'])->name('business_profile_store');                
+                Route::get('/wallet_history', [SellerPaymentController::class, 'history'])->name('wallet_history');
+                Route::post('/send_whatsapp_test_sms', [WhatsappNotificationController::class, 'sendTestMessage'])->name('send_test_message');
+                Route::post('/confirm_address', [WhatsappNotificationController::class, 'whatsapp_address_confirmation'])->name('whatsapp_address_confirmation');
+            });
 
     });
 
@@ -389,6 +413,9 @@ Route::group(['prefix' => 'seller' ,'as' => 'seller.','middleware'=>['isSeller']
     
     Route::get('/seller_rate_card',[SellerRateCardController::class,'index'])->name('rate_card');
     Route::get('/wallet', [WalletController::class, 'index'])->name('wallet.index');
+    Route::match(['get', 'post'], '/ndr', [NdrOrderController::class, 'index'])->name('ndr_orders_list');
+    Route::post('/ndr/reattempt', [AssignTrackingNumber::class, 'ndr_reattempt'])->name('ndr_reattempt');
+    Route::post('/ndr/bulk-action', [AssignTrackingNumber::class, 'ndr_bulk_action'])->name('ndr_bulk_action');
 });
 
 

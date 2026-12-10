@@ -51,6 +51,7 @@ class Company extends Model
         'utm_data',
         'bank_details',
         'status',
+        'wallet_balance',
     ];
 
     /**

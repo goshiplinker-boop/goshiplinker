@@ -32,6 +32,9 @@
                             <a class="dropdown-item" id="paidOrders" order_id="{{$order->id}}" channel_code="{{$order->channelSetting->channel_code}}"><i class="bi-clipboard dropdown-item-icon"></i> Mark As Paid</a>
                         @endif    
 					@endif
+                    @if($order->status_code == 'P' || $order->status_code == 'M')
+                        <a class="dropdown-item" id="unassign_orders" order_id="{{ $order->id }}"><i class="bi bi-truck"></i> Cancel Shipment</a>
+                    @endif
 				</div>
 			</div>
 			<!-- End Dropdown -->
@@ -40,6 +43,7 @@
     <x-slot name="headerbuttons">
         <div class="col-sm-auto">
             <div class="d-flex gap-2">
+                  <a class="btn btn-primary" href="javascript:;" data-bs-toggle="offcanvas" data-bs-target="#BulkShipOrders" aria-controls="BulkShipOrders"><i class="bi bi-truck"></i> Ship Order</a>
                 @if($order->status_code=='N')    
                     <a href="{{ route('order_edit', $order->id) }}" class="btn btn-primary">{{ __('message.edit') }}</a>
                 @endif
@@ -61,6 +65,93 @@
         </div>
         @endif
         <meta name="csrf-token" content="{{ csrf_token() }}">
+
+        <!-- Offcanvas -->
+            <div class="offcanvas offcanvas-end" tabindex="-1" id="BulkShipOrders"
+                aria-labelledby="BulkShipOrdersLabel">
+                <div class="offcanvas-header">
+                    <h5 id="BulkShipOrdersLabel">Ship Order Now</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="offcanvas"
+                        aria-label="Close"></button>
+                </div>
+                <div class="offcanvas-body">
+                    <div class="row">
+                        <div class="col-sm-12 mb-3">
+                            <label for="inputGroupLightGenderSelect" class="form-label">{{__('message.orders.select_partner')}}</label>
+                            <!-- Tom Select -->
+                            <div class="tom-select-custom">
+                                <select class="js-select form-select" autocomplete="off"
+                                    data-hs-tom-select-options='{
+                                        "searchInDropdown": false,
+                                        "hidePlaceholderOnSearch": false,
+                                        "placeholder": "Select Any Courier"
+                                     }' name="courier_id" id="courier_id">
+                                    <option value=""></option>
+                                    @if($all_couriers->isNotEmpty())
+                                        @foreach($all_couriers as $courier)
+                                            <option value="{{$courier->courier_id}}" courier_code="{{$courier->courier_code}}">{{$courier->courier_title}}</option>
+                                        @endforeach
+                                    @endif
+                                </select>
+                            </div>
+                            <!-- End Tom Select -->
+                        </div>
+                        <div class="col-sm-12 mb-3">
+                            <label for="inputGroupLightGenderSelect" class="form-label">{{__('message.orders.change_pickup')}}</label>
+                            <!-- Tom Select -->
+                            <div class="tom-select-custom">
+                                <select class="js-select form-select" autocomplete="off"
+                                    data-hs-tom-select-options='{
+                                        "searchInDropdown": false,
+                                        "hidePlaceholderOnSearch": false
+                                     }' name="pickup_location_id" id="pickup_location_id">
+                                    @if($all_locations->isNotEmpty())
+                                        @foreach($all_locations as $location)
+                                        <option value="{{$location->id}}" @if($location->default) selected @endif>{{$location->location_title}}</option>
+                                        @endforeach
+                                    @endif
+                                </select>
+                            </div>
+                            <!-- End Tom Select -->
+                        </div>
+                        <div class="col-sm-12 mb-3">
+                                                          
+                            <label for="inputGroupLightGenderSelect" class="form-label return_pickup">{{__('message.orders.change_RTO_location')}}</label>
+                            <!-- Tom Select -->
+                            <div class="tom-select-custom return_pickup">
+                                <select class="js-select form-select" autocomplete="off"
+                                    data-hs-tom-select-options='{
+                                        "searchInDropdown": false,
+                                        "hidePlaceholderOnSearch": false
+                                     }' name="return_pickup_location_id" id="return_pickup_location_id">
+                                    @if($all_locations->isNotEmpty())
+                                        @foreach($all_locations as $location)
+                                            <option value="{{$location->id}}" @if($location->default) selected @endif>{{$location->location_title}}</option>
+                                        @endforeach
+                                    @endif
+                                </select>
+                            </div>
+                            <!-- End Tom Select -->
+                        </div>
+                        @php
+                            $allowedIps = explode(',', env('REQUEST_RESPONSE_ALLOWED_IPS'));
+                            $ip = request('ip') ?? '';
+                        @endphp
+                        <div class="col-sm-12 text-end">
+                            <button type="button" id="assign_tracking_numbers" class="btn btn-primary btn-sm w-100" order_id="{{ $order->id }}"><i class="bi bi-truck"></i> Ship Now</button>
+                            @if (in_array(request()->ip(), $allowedIps) || $ip == 1)
+                                <button type="button" id="print_response" class="btn btn-primary btn-sm w-100 mt-4" response="print_response" order_id="{{ $order->id }}"><i class="bi bi-truck"></i> Print Request Response</button>
+                            @endif
+                            
+                        </div>
+                        <div class="col-sm-12 text-end mt-4 d-none" id="shipping_calculate_div">
+                            <button type="button" id="calculate_shipping" class="btn btn-primary w-100"><i class="bi bi-truck"></i> Calculate Shipping</button>                                   
+                            
+                        </div>
+                    </div>
+                </div>
+            </div>
+         <!-- End Offcanvas -->
         <div class="row">
             <div class="col-lg-8 mb-3 mb-lg-0">
                 <div class="card mb-3 mb-lg-5">
@@ -301,8 +392,50 @@
                             </li>                          
                             <li class="list-group-item">
                                 <div class="d-flex justify-content-between align-items-center">
-                                    <h5>{{__('message.order_edit.package_info')}}</h5>
+                                    <h5>{{__('message.order_edit.package_info')}}
+                                         <span class="badge bg-soft-dark text-dark rounded-circle ms-1">{{ ($order_packages->isNotEmpty())?$order_packages->count():1 }}</span>
+                                    </h5>
                                 </div>
+                                @if($order_packages->isNotEmpty())
+                                    @php
+                                        $hasPackageTracking = $order_packages->contains(function ($package) {
+                                            return !empty($package->tracking_number);
+                                        });
+                                    @endphp
+                                    <table class="table table-bordered">
+                                        <thead class="thead-light">
+                                            <tr>
+                                                <td>Package</td>
+                                                <td>Length (cm)</td>
+                                                <td>Breadth (cm)</td>
+                                                <td>Height (cm)</td>
+                                                <td>Weight (KG)</td>                                               
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                        @foreach ($order_packages as $order_package)
+                                            <tr>
+                                                <td>{{$loop->iteration}}
+                                                    @if($hasPackageTracking)
+                                                        @if($order_package->tracking_number)
+                                                            <br><span class="fw-semibold">{{$order_package->tracking_number}}</span>
+                                                            @if($order_package->parent_tracking_id && $order_package->parent_tracking_id !== $order_package->tracking_number)
+                                                                <div class="text-muted small">Status: {{$order_package->tracking_status}}</div>
+                                                            @endif
+                                                        @else
+                                                            N/A
+                                                        @endif
+                                                    @endif
+                                                </td>
+                                                <td>{{$order_package->length}}</td>
+                                                <td>{{$order_package->breadth}}</td>
+                                                <td>{{$order_package->height}}</td>
+                                                <td>{{$order_package->dead_weight}}</td>                                                
+                                            </tr>
+                                        @endforeach
+                                        </tbody>
+                                    </table>
+                                @else
                                 <ul class="list-unstyled list-py-2 text-body">
                                     <li><i class="bi-box-seam me-2"></i>{{__('message.order_edit.dead_weight')}}: {{$order->package_dead_weight}} Kg</li>
                                     <li><i class="bi bi-aspect-ratio me-2"></i>{{__('message.order_edit.box_length')}} {{$order->package_length}} {{__('message.order_edit.cms')}}</li>
@@ -311,6 +444,7 @@
                                     <li><i class="bi-box-seam me-2"></i>{{__('message.order_edit.volumetric_weight')}} {{ round(($order->package_length * $order->package_breadth * $order->package_height) / 5000,2) }} Kg
                                     </li>
                                 </ul>
+                                @endif
                             </li>
                             <li class="list-group-item">
                                 <div class="d-flex justify-content-between align-items-center">
@@ -323,6 +457,9 @@
                                 @endif                              
                             </li>
                             <li class="list-group-item">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <h5>Order Notes</h5>
+                                </div>
                                 @if($notes) {!! $notes !!} @endif
                             </li>
                         </ul>
@@ -386,7 +523,7 @@
         <!-- End Modal -->
     </x-slot>
 </x-layout>
-<script>    
+<script>     
     $(document).on('click', '.order_product_delete', function (e) {
         e.preventDefault();
         const orderProductId = $(this).attr('order_product_id');
@@ -540,6 +677,119 @@
                 alert('Failed to submit orders.');
                 console.error(xhr);
             },
+        });
+    });
+    $('#unassign_orders').on('click', function(e) {
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+        const order_id = $('#unassign_orders').attr('order_id');
+        $.ajax({
+            url: '{{ route('unassign_order') }}',
+            method: 'POST',
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRF-TOKEN": csrfToken,
+            },
+            data: JSON.stringify({
+                order_ids: order_id,
+                _token: csrfToken
+            }),
+
+            success: function(response) {
+                location.reload();
+            },
+            error: function(xhr) {
+                alert('Failed to submit orders.');
+                console.error(xhr);
+            },
+        });
+    });
+    
+    $('#assign_tracking_numbers,#print_response').on('click', function(e) {
+        e.preventDefault(); // Prevent default behavior if the button is inside a form.
+         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+        // Collect selected orders
+        var print_response = $(this).attr('response') || ''; 
+        var pickup_location_id = $('#pickup_location_id').val();
+        if (!pickup_location_id) {
+            alert('Please select pickup location.');
+            return;
+        }
+
+        var return_pickup_location_id = $('#return_pickup_location_id').val();        
+
+        if (!return_pickup_location_id) {
+            alert('Please select return pickup location.');
+            return;
+        }
+
+        var courier_id = $('#courier_id').val();
+        if (!courier_id) {
+            alert('Please select courier.');
+            return;
+        }
+
+       
+        const order_id = $(this).attr('order_id');   
+        
+        
+        if(print_response==''){
+            $('#assign_tracking_numbers').html(
+                '<div class="spinner-border spinner-border-sm" role="status"><span class="visually-hidden">Booking Order....</span></div>');
+        }else{
+            $('#print_response').html(
+                '<div class="spinner-border spinner-border-sm" role="status"><span class="visually-hidden">Booking Order....</span></div>');
+        }
+       
+        // AJAX request to submit the selected orders
+        $.ajax({
+            url: '{{ route('shiporders') }}',
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': csrfToken
+            },
+            data: {
+                order_ids: [order_id],
+                courier_id: courier_id,
+                pickup_location_id: pickup_location_id,
+                return_pickup_location_id: return_pickup_location_id,
+                print_response: print_response,
+                _token: csrfToken
+            },
+            success: function(response) {
+                if (response.print_response) {
+                    $('#print_response').html(
+                        '<i class="bi bi-truck"></i> Print Request Response'
+                    );
+
+                    const offcanvasElement =
+                        document.querySelector('#BulkShipOrders');
+
+                    bootstrap.Offcanvas
+                        .getInstance(offcanvasElement)
+                        ?.hide();
+
+                    document.getElementById('jsonContent').textContent =
+                        JSON.stringify(response.print_response, null, 4);
+
+                    new bootstrap.Modal(
+                        document.getElementById('jsonModal')
+                    ).show();
+                } else {
+                    location.reload();
+                }
+            },
+            error: function(xhr) {
+                $('#assign_tracking_numbers').html(
+                    '<i class="bi bi-truck"></i> Ship Now'
+                );
+
+                $('#print_response').html(
+                    '<i class="bi bi-truck"></i> Print Request Response'
+                );
+
+                console.error(xhr.responseJSON ?? xhr.responseText);
+                alert(xhr.responseJSON?.message ?? 'Failed to submit order.');
+            }
         });
     });
 </script>

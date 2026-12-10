@@ -1,6 +1,6 @@
 <x-layout>
     <x-slot name="title">{{ isset($is_edit) && $is_edit ? __('Edit Order') : __('Create Order') }}</x-slot>
-    <x-slot name="breadcrumbs">{{ isset($is_edit) && $is_edit ? 'order edit' : 'order create' }}</x-slot>
+    <x-slot name="breadcrumbs">{{ isset($is_edit) && $is_edit ? 'order edit' : 'Creat Order' }}</x-slot>
 
     <x-slot name="page_header_title">
         <div class="d-sm-flex align-items-sm-center justify-content-between">
@@ -94,11 +94,11 @@
                             <h4 class="card-header-title">{{ __('message.order_create.order_details') }}</h4>
                         </div>
                         <div class="card-body">
-                            <div class="row g-3">
+                            <div class="row mb-4">
                                 <div class="col-md-6">
                                     <label class="form-label">{{ __('message.order_create.order_number') }}</label>
                                     <input type="text" class="form-control" {{ isset($is_edit) && $is_edit ? "readonly":"" }} name="vendor_order_number" placeholder="Enter order number" value="{{ old('vendor_order_number', $order->vendor_order_number ?? '') }}" required>
-                                    <span class="invalid-feedback">Order number is required.</span>
+                                    <span class="invalid-feedback">Required</span>
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label">{{ __('message.order_create.payment_mode') }}</label>
@@ -110,10 +110,17 @@
                                             <option value="prepaid" @if(old('payment_mode', $order->payment_mode ?? '') == 'prepaid') selected @endif>Prepaid</option>
                                             <option value="cod" @if(old('payment_mode', $order->payment_mode ?? '') == 'cod') selected @endif>COD</option>
                                         </select>
-                                        <span class="invalid-feedback">Please select a payment mode.</span>
+                                        <span class="invalid-feedback">Required</span>
                                     @endif
                                 </div>
                                 <input type="hidden" value="{{ old('channel_id', $order->channel_id ?? $channel_id) }}" name="channel_id">
+                            </div>
+                            <div class="row mb-4">
+                                <div class="col-md-12">
+                                    <label class="form-label">Order Notes</label>
+                                    <input type="text" class="form-control" name="notes" placeholder="Enter order Notes" value="{{ old('notes', $order->notes ?? '') }}" >
+                                    
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -134,11 +141,11 @@
                                         <th width="15%">SKU</th>
                                         <th width="5%">Quantity</th>
                                         <th width="10%">Unit Price</th>
-                                        <th width="10%">Tax (%)</th>
+                                        <th width="10%">Tax (%) <i class="bi-question-circle text-body ms-1" data-bs-toggle="tooltip" data-bs-placement="top" aria-label="" data-bs-original-title="Inclusive tax percentage per unit"></i></th>
                                         @if(!isset($is_edit) || !$is_edit)
                                              <th width="10%">Tax Amount</th>
                                         @endif
-                                        <th width="15%">Total</th>
+                                        <th width="15%">Total <i class="bi-question-circle text-body ms-1" data-bs-toggle="tooltip" data-bs-placement="top" aria-label="" data-bs-original-title="Product total amount inclusive of tax"></i></th>
                                         <th width="5%">Action</th>
                                     </tr>
                                 </thead>
@@ -189,21 +196,27 @@
                         </div>
                         <div class="card-body">
                             <div class="row g-2">
-                                <div class="col-3">
+                                <div class="col-2">
                                     <label class="form-label">Length (cm)</label>
-                                    <input type="number" step="0.01" min="0" name="package_length" id="package_length" class="form-control" placeholder="L" value="{{ old('package_length', $order->package_length ?? '') }}">
+                                    <input type="number" step="0.01" min="0" name="package_length" id="package_length" class="form-control" placeholder="10" value="{{ old('package_length', $order->package_length ?? '') }}">
                                 </div>
-                                <div class="col-3">
+                                <div class="col-2">
                                     <label class="form-label">Breadth (cm)</label>
-                                    <input type="number" step="0.01" min="0" name="package_breadth" id="package_breadth" class="form-control" placeholder="B" value="{{ old('package_breadth', $order->package_breadth ?? '') }}">
+                                    <input type="number" step="0.01" min="0" name="package_breadth" id="package_breadth" class="form-control" placeholder="10" value="{{ old('package_breadth', $order->package_breadth ?? '') }}">
                                 </div>
-                                <div class="col-3">
+                                <div class="col-2">
                                     <label class="form-label">Height (cm)</label>
-                                    <input type="number" step="0.01" min="0" name="package_height" id="package_height" class="form-control" placeholder="H" value="{{ old('package_height', $order->package_height ?? '') }}">
+                                    <input type="number" step="0.01" min="0" name="package_height" id="package_height" class="form-control" placeholder="10" value="{{ old('package_height', $order->package_height ?? '') }}">
                                 </div>
                                 <div class="col-3">
                                     <label class="form-label">Package Weight (Kg)</label>
-                                    <input type="number" step="0.01" min="0" name="package_dead_weight" id="package_dead_weight" class="form-control" placeholder="e.g. 1.25" value="{{ old('package_dead_weight', $order->package_dead_weight ?? '') }}">
+                                    <input type="number" step="0.01" min="0" name="package_dead_weight" id="package_dead_weight" class="form-control" placeholder="Example .5" value="{{ old('package_dead_weight', $order->package_dead_weight ?? '') }}">
+                                </div>
+                                <div class="col-3">
+                                    <label class="form-label">Vol. Weight (Kg)
+                                        <i class="bi-question-circle text-body ms-1" data-bs-toggle="tooltip" data-bs-placement="top" aria-label="" data-bs-original-title="The volumetric weight formula applied (Length x Width x Height) / 5000"></i>
+                                    </label>
+                                    <input type="number" step="0.01" min="0" name="package_vol_weight" id="package_vol_weight" class="form-control" placeholder="" value="" readonly>
                                 </div>
                             </div>
                         </div>
@@ -221,20 +234,22 @@
                                     <label class="form-label">Shipping Charges</label>
                                     <input type="number" step="0.01" min="0" id="shipping_charges_input" class="form-control" value="{{ old('shipping_charges', $order_totals['shipping'] ?? 0) }}">
                                 </div>
-                                <div class="col-2">
+                                <div class="col-3">
                                     <label class="form-label">COD Charges</label>
                                     <input type="number" step="0.01" min="0" id="cod_charges_input" class="form-control" value="{{ old('cod_charges', $order_totals['cod_charges'] ?? 0) }}">
                                 </div>
-                                <div class="col-2">
-                                    <label class="form-label">Gift Wrap</label>
+                                <div class="col-3">
+                                    <label class="form-label">Gift Wrap Charges</label>
                                     <input type="number" step="0.01" min="0" id="giftwrap_input" class="form-control" value="{{ old('giftwrap', $order_totals['giftwrap'] ?? 0) }}">
                                 </div>
                                 <div class="col-3">
-                                    <label class="form-label">Order Discount (Fixed Amount)</label>
+                                    <label class="form-label">Order Discount
+                                        <i class="bi-question-circle text-body ms-1" data-bs-toggle="tooltip" data-bs-placement="top" aria-label="" data-bs-original-title="Enter full order discount amount"></i>
+                                    </label>
                                     <!-- visible percent input: no name -->
                                     <input type="number" step="0.01" min="0" id="order_discount_fix" class="form-control" value="{{ old('order_discount_percent', $order_totals['discount'] ?? 0) }}" >
                                 </div>
-                                <div class="col-2">
+                                <div class="col d-none">
                                     <label class="form-label">{{ __('message.order_create.currency') }}</label>
                                     <input type="text" name="currency_code" class="form-control" placeholder="e.g. INR" value="{{ old('currency_code', $order->currency_code ?? 'INR') }}" required>
                                 </div>
@@ -247,11 +262,11 @@
                                     <span id="summary_subtotal_text">{{ number_format((float) old('sub_total', $order->sub_total ?? 0), 2) }}</span>
                                 </div>
                                 <div class="d-flex justify-content-between">
-                                    <small>Tax</small>
+                                    <small>Tax Inclusive</small>
                                     <span id="summary_tax_text">{{ number_format((float) old('order_tax_total', $order_totals['tax'] ?? 0), 2) }}</span>
                                 </div>
                                 <div class="d-flex justify-content-between">
-                                    <small>Shipping</small>
+                                    <small>Shipping Charges</small>
                                     <span id="summary_shipping_text">{{ number_format((float) old('shipping_charges', $order_totals['shipping'] ?? 0), 2) }}</span>
                                 </div>
                                 <div class="d-flex justify-content-between">
@@ -263,7 +278,7 @@
                                     <span id="summary_giftwrap_text">{{ number_format((float) old('giftwrap', $order_totals['giftwrap'] ?? 0), 2) }}</span>
                                 </div>
                                 <div class="d-flex justify-content-between">
-                                    <small>Discount</small>
+                                    <small>Order Discount</small>
                                     <span id="summary_discount_text">{{ number_format((float) old('order_discount', $order_totals['discount'] ?? 0), 2) }}</span>
                                 </div>
                                 <div class="d-flex justify-content-between">
@@ -290,22 +305,26 @@
                 <div class="col-lg-4">
                     <!-- Customer Info -->
                     <div class="card mb-4">
-                        <div class="card-header">
-                            <h4 class="card-header-title">{{ __('message.order_create.customer_info') }}</h4>
-                        </div>
-                        <div class="card-body">
-                            <div class="mb-3">
-                                <label class="form-label">Full Name</label>
-                                <input type="text" name="fullname" class="form-control" value="{{ old('fullname', $order->fullname ?? '') }}" required>
-                                 <span class="invalid-feedback">required</span>
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label">Email</label>
-                                <input type="email" name="email" class="form-control" value="{{ old('email', $order->email ?? '') }}">
-                            <div class="mb-3">
-                                <label class="form-label">Phone</label>
-                                <input type="text" name="phone_number" class="form-control" maxlength="10" value="{{ old('phone_number', $order->phone_number ?? '') }}" required>
-                                <span class="invalid-feedback">required</span>
+                        <div class="accordion" id="accordionExample">
+                            <div class="accordion-item">
+                                <div class="card-header accordion-header" id="headingOne">
+                                    <h4 class="card-header-title accordion-button p-1" role="button" data-bs-toggle="collapse" data-bs-target="#collapseOne" aria-expanded="true" aria-controls="collapseOne">{{ __('message.order_create.customer_info') }}</h4>
+                                </div>
+                            </div>  
+                        </div>      
+                        <div id="collapseOne" class="card-body accordion-collapse collapse" aria-labelledby="headingOne" data-bs-parent="#accordionExample">
+                            <div class="accordion-body">
+                                <div class="mb-3">
+                                    <label class="form-label">Full Name</label>
+                                    <input type="text" name="fullname" class="form-control" value="{{ old('fullname', $order->fullname ?? '') }}" >
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Email</label>
+                                    <input type="email" name="email" class="form-control" value="{{ old('email', $order->email ?? '') }}">
+                                <div class="mb-3">
+                                    <label class="form-label">Phone</label>
+                                    <input type="text" name="phone_number" class="form-control" maxlength="10" value="{{ old('phone_number', $order->phone_number ?? '') }}" >
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -342,6 +361,10 @@
                                     <input type="text" name="s_phone" id="s_phone" class="form-control"  maxlength="10" value="{{ old('s_phone', $order->s_phone ?? '') }}" required>
                                     <span class="invalid-feedback">required</span>
                                 </div>
+                                <input type="hidden" id="saved_city" value="{{ old('s_city', $order->s_city ?? '') }}">
+                                <input type="hidden" id="saved_state" value="{{ old('s_state_code', $order->s_state_code ?? '') }}">
+                                <input type="hidden" id="saved_country" value="{{ old('s_country_code', $order->s_country_code ?? '') }}">
+
 
                                 <div class="col-md-6">
                                     <label class="form-label">Zipcode</label>
@@ -350,32 +373,27 @@
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label">City</label>
-                                    <input type="text" name="s_city" id="s_city" class="form-control"  maxlength="100" value="{{ old('s_city', $order->s_city ?? '') }}" required>
+                                    <select name="s_city" id="s_city" class="form-select" required>
+                                        <option value="">Select City</option>
+                                    </select>
+                                     <span class="invalid-feedback">required</span>
+                                  
                                 </div>
 
                                 <div class="col-md-6">
-                                    <label class="form-label">Shipping Country</label>
-                                    <select class="form-select" id="s_country_code" name="s_country_code"
-                                            required
-                                            onchange="fetchStates(this.value, '{{ old('s_state_code', $order->s_state_code ?? '') }}', 's_state_code')">
+                                    <select id="s_country_code" name="s_country_code" class="form-select" required>
                                         <option value="">Select Country</option>
-                                        @foreach($countries as $country)
-                                            <option value="{{ $country->country_code }}"
-                                                {{ old('s_country_code', $order->s_country_code ?? '') == $country->country_code ? 'selected' : '' }}>
-                                                {{ $country->country_name }}
-                                            </option>
-                                        @endforeach
+                                        <option value="IN">India</option>
                                     </select>
                                      <span class="invalid-feedback">required</span>
                                 </div>
-
                                 <div class="col-md-6">
-                                    <label class="form-label">Shipping State</label>
-                                    <select class="form-select" id="s_state_code" name="s_state_code" required>
+                                    <select id="s_state_code"  name="s_state_code" class="form-select" required>
                                         <option value="">Select State</option>
                                     </select>
                                      <span class="invalid-feedback">required</span>
                                 </div>
+                              
                                 <div class="col-md-12 form-check ps-5">
                                     @php
                                         $checked = (!isset($is_edit) || !$is_edit) && old('copyShippingToBilling', true);
@@ -413,6 +431,10 @@
                                     <input type="text" name="b_phone" id="b_phone" class="form-control"  maxlength="10" value="{{ old('b_phone', $order->b_phone ?? '') }}" required>
                                     <span class="invalid-feedback">required</span>
                                 </div>
+                                    <!-- BILLING HIDDEN VALUES -->
+                                    <input type="hidden" id="saved_b_city" value="{{ old('b_city', $order->b_city ?? '') }}">
+                                    <input type="hidden" id="saved_b_state" value="{{ old('b_state_code', $order->b_state_code ?? '') }}">
+                                    <input type="hidden" id="saved_b_country" value="{{ old('b_country_code', $order->b_country_code ?? '') }}">
 
                                 <div class="col-md-6">
                                     <label class="form-label">Zipcode</label>
@@ -420,23 +442,20 @@
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label">City</label>
-                                    <input type="text" name="b_city" id="b_city" class="form-control" maxlength="100" value="{{ old('b_city', $order->b_city ?? '') }}" required>
+                                    <select name="b_city" id="b_city" class="form-select" required>
+                                        <option value="">Select City</option>
+                                    </select>
+                                     <span class="invalid-feedback">required</span>
+                                   
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label">Billing Country</label>
-                                    <select class="form-select" id="b_country_code" name="b_country_code"
-                                            required
-                                            onchange="fetchStates(this.value, '{{ old('b_state_code', $order->b_state_code ?? '') }}', 'b_state_code')">
-                                        <option value="">Select Country</option>
-                                        @foreach($countries as $country)
-                                            <option value="{{ $country->country_code }}"
-                                                {{ old('b_country_code', $order->b_country_code ?? '') == $country->country_code ? 'selected' : '' }}>
-                                                {{ $country->country_name }}
-                                            </option>
-                                        @endforeach
+                                    <select class="form-select" id="b_country_code" name="b_country_code" required>
+                                        <option value="">Select Country</option>  
+                                        <option value="IN">India</option>                                      
                                     </select>
                                      <span class="invalid-feedback">required</span>
-                                </div>
+                                </div>                                
                                 <div class="col-md-6">
                                     <label class="form-label">Billing State</label>
                                     <select class="form-select" id="b_state_code" name="b_state_code" required>
@@ -601,208 +620,304 @@
             });
         </script>
 
-        <!-- JS: copy shipping -> billing when checkbox checked and keep in sync while checked -->
         <script>
-            (function () {
-                const checkbox = document.getElementById('copyShippingToBilling');
+                document.addEventListener("DOMContentLoaded", function () {
 
-                // Fields to copy except country/state (we handle those separately)
-                const simpleFields = [
-                    ['s_fullname', 'b_fullname'],
-                    ['s_company', 'b_company'],
-                    ['s_complete_address', 'b_complete_address'],
-                    ['s_landmark', 'b_landmark'],
-                    ['s_phone', 'b_phone'],
-                    ['s_zipcode', 'b_zipcode'],
-                    ['s_city', 'b_city']
-                ];
+                    /* -------------------------------------------------------------
+                    GET ALL FIELDS
+                    ------------------------------------------------------------- */
+                    const copyCheckbox = document.getElementById("copyShippingToBilling");
 
-                // helper: wait for #b_state_code to have options then set value
-                function waitForBillingOptionsAndSet(stateCode, timeout = 3000) {
-                    return new Promise((resolve) => {
-                        const sel = document.getElementById('b_state_code');
-                        if (!sel) return resolve();
-                        if (!stateCode) return resolve();
-                        if (sel.options.length > 1) {
-                            sel.value = stateCode;
-                            return resolve();
+                    // SHIPPING
+                    const sName = document.getElementById("s_fullname");
+                    const sCompany = document.getElementById("s_company");
+                    const sAddress = document.getElementById("s_complete_address");
+                    const sLandmark = document.getElementById("s_landmark");
+                    const sPhone = document.getElementById("s_phone");
+                    const sZip = document.getElementById("s_zipcode");
+                    const sCity = document.getElementById("s_city");
+                    const sState = document.getElementById("s_state_code");
+                    const sCountry = document.getElementById("s_country_code");
+
+                    // BILLING
+                    const bName = document.getElementById("b_fullname");
+                    const bCompany = document.getElementById("b_company");
+                    const bAddress = document.getElementById("b_complete_address");
+                    const bLandmark = document.getElementById("b_landmark");
+                    const bPhone = document.getElementById("b_phone");
+                    const bZip = document.getElementById("b_zipcode");
+                    const bCity = document.getElementById("b_city");
+                    const bState = document.getElementById("b_state_code");
+                    const bCountry = document.getElementById("b_country_code");
+
+                    /* -------------------------------------------------------------
+                    ORIGINAL BILLING STORED (FROM DB)
+                    ------------------------------------------------------------- */
+                    const originalBilling = {
+                        name: bName.value,
+                        company: bCompany.value,
+                        address: bAddress.value,
+                        landmark: bLandmark.value,
+                        phone: bPhone.value,
+                        zipcode: bZip.value,
+                        city: document.getElementById("saved_b_city").value,
+                        state: document.getElementById("saved_b_state").value,
+                        country: "IN"
+                    };
+
+                    /* -------------------------------------------------------------
+                    MAIN PINCODE AUTO-FILL FUNCTION
+                    ------------------------------------------------------------- */
+                    function loadPincodeData(
+                        pincode,
+                        cityField,
+                        stateField,
+                        countryField,
+                        overrideCity,
+                        overrideState,
+                        overrideCountry,
+                        callback
+                    ) {
+                        fetch("{{ url('/seller/postal_pincode') }}/" + pincode)
+                            .then(r => r.json())
+                            .then(data => {
+                                if (data[0].Status !== "Success") {
+                                    cityField.innerHTML = "<option>Pincode does not exist</option>";
+                                    stateField.innerHTML = "<option>Invalid State</option>";
+                                    countryField.value = "";
+                                    if (callback) callback();
+                                    return;
+                                }
+
+                                let offices = data[0].PostOffice;
+                                let first = offices[0];
+
+                                /* -------- CITY -------- */
+                                cityField.innerHTML = "";
+                                let matchFound = false;
+
+                                offices.forEach(po => {
+                                    let o = document.createElement("option");
+                                    o.value = po.city;
+                                    o.textContent = po.city;
+
+                                    if (overrideCity && overrideCity.toLowerCase() === po.city.toLowerCase()) {
+                                        o.selected = true;
+                                        matchFound = true;
+                                    }
+
+                                    cityField.appendChild(o);
+                                });
+
+                                if (overrideCity && !matchFound) {
+                                    cityField.innerHTML =
+                                        `<option selected>${overrideCity}</option>` + cityField.innerHTML;
+                                }
+
+                                if (!overrideCity) {
+                                    cityField.value = first.city;
+                                }
+
+                                /* -------- STATE -------- */
+                                stateField.innerHTML = "";
+                                let s = document.createElement("option");
+                                s.value = first.state_code;
+                                s.textContent = first.state_name;
+
+                                if (overrideState && overrideState.toLowerCase() === first.state_name.toLowerCase()) {
+                                    s.selected = true;
+                                }
+
+                                stateField.appendChild(s);
+
+                                /* -------- COUNTRY -------- */
+                                countryField.value = overrideCountry ? overrideCountry : "IN";
+
+                                if (callback) callback();
+                            });
+                    }
+
+                    /* -------------------------------------------------------------
+                    COPY SHIPPING → BILLING
+                    ------------------------------------------------------------- */
+                    function copyShippingToBilling() {
+
+                        bName.value = sName.value;
+                        bCompany.value = sCompany.value;
+                        bAddress.value = sAddress.value;
+                        bLandmark.value = sLandmark.value;
+                        bPhone.value = sPhone.value;
+                        bZip.value = sZip.value;
+
+                        if (bZip.value.trim().length === 6) {
+                            loadPincodeData(
+                                bZip.value,
+                                bCity,
+                                bState,
+                                bCountry,
+                                sCity.value,
+                                sState.value,
+                                sCountry.value
+                            );
                         }
-                        const mo = new MutationObserver(() => {
-                            if (sel.options.length > 1) {
-                                sel.value = stateCode;
-                                mo.disconnect();
-                                resolve();
-                            }
-                        });
-                        mo.observe(sel, { childList: true, subtree: true });
-                        // safety timeout
-                        setTimeout(() => {
-                            mo.disconnect();
-                            resolve();
-                        }, timeout);
-                    });
-                }
+                    }
 
-                // copy non-country/state fields
-                function copySimpleFields() {
-                    simpleFields.forEach(([s, b]) => {
-                        const sEl = document.getElementById(s);
-                        const bEl = document.getElementById(b);
-                        if (sEl && bEl) bEl.value = sEl.value;
-                    });
-                }
+                    /* -------------------------------------------------------------
+                    RESTORE ORIGINAL BILLING (FROM DB)
+                    ------------------------------------------------------------- */
+                    function restoreBilling() {
 
-                // main copy function: copies country then populates/sets billing state
-                async function copyOnce() {
-                    copySimpleFields();
+                        bName.value = originalBilling.name;
+                        bCompany.value = originalBilling.company;
+                        bAddress.value = originalBilling.address;
+                        bLandmark.value = originalBilling.landmark;
+                        bPhone.value = originalBilling.phone;
+                        bZip.value = originalBilling.zipcode;
 
-                    const sCountryEl = document.getElementById('s_country_code');
-                    const sStateEl = document.getElementById('s_state_code');
-                    const bCountryEl = document.getElementById('b_country_code');
+                        if (originalBilling.zipcode.trim().length === 6) {
 
-                    const sCountry = sCountryEl?.value || '';
-                    const sState = sStateEl?.value || '';
+                            loadPincodeData(
+                                originalBilling.zipcode,
+                                bCity,
+                                bState,
+                                bCountry,
+                                originalBilling.city,
+                                originalBilling.state,
+                                originalBilling.country,
+                                () => {
+                                    // Force DB values
+                                    bCity.innerHTML = `<option selected>${originalBilling.city}</option>`;
+                                    bState.innerHTML = `<option selected>${originalBilling.state}</option>`;
+                                    bCountry.value = originalBilling.country;
+                                }
+                            );
 
-                    if (bCountryEl && sCountry) {
-                        // set billing country
-                        bCountryEl.value = sCountry;
-
-                        // If your fetchStates supports (country, selectedState, targetId) use it
-                        if (typeof fetchStates === 'function') {
-                            try {
-                                // call fetchStates to populate billing states and pass selected state
-                                fetchStates(sCountry, sState || '', 'b_state_code');
-                                // wait until options arrive and selected is applied
-                                await waitForBillingOptionsAndSet(sState, 3000);
-                            } catch (err) {
-                                // fallback: attempt to set value after a short delay
-                                await waitForBillingOptionsAndSet(sState, 3000);
-                            }
                         } else {
-                            // fetchStates not available: try to set after options load
-                            await waitForBillingOptionsAndSet(sState, 3000);
+                            bCity.innerHTML = `<option selected>${originalBilling.city}</option>`;
+                            bState.innerHTML = `<option selected>${originalBilling.state}</option>`;
+                            bCountry.value = originalBilling.country;
                         }
-                    } else {
-                        // No country found: still copy state directly as best-effort
-                        const bStateEl = document.getElementById('b_state_code');
-                        if (bStateEl && sState) bStateEl.value = sState;
                     }
-                }
 
-                // Keep billing in sync while checkbox checked
-                function bindShippingListeners() {
-                    // update simple fields live
-                    simpleFields.forEach(([s, b]) => {
-                        const sEl = document.getElementById(s);
-                        const bEl = document.getElementById(b);
-                        if (!sEl || !bEl) return;
-                        // remove old listener if present
-                        if (sEl._shippingListener) sEl.removeEventListener('input', sEl._shippingListener);
-                        sEl._shippingListener = () => {
-                            if (checkbox.checked) bEl.value = sEl.value;
-                        };
-                        sEl.addEventListener('input', sEl._shippingListener);
+                    /* -------------------------------------------------------------
+                    AUTO SYNC SHIPPING → BILLING IF CHECKED
+                    ------------------------------------------------------------- */
+                    function autoSyncShipping() {
+                        const billingSection = document.getElementById("b_billing_address");
+                        if (copyCheckbox.checked) {
+                            billingSection.classList.add("d-none");
+                            copyShippingToBilling();
+                        }else{
+                            billingSection.classList.remove("d-none");
+                        }
+                    }
+
+                    [
+                        sName, sCompany, sAddress, sLandmark, sPhone,
+                        sZip, sCity, sState, sCountry
+                    ].forEach(f => {
+                        f.addEventListener("input", autoSyncShipping);
+                        f.addEventListener("change", autoSyncShipping);
                     });
 
-                    // country change: repopulate billing states immediately
-                    const sCountryEl = document.getElementById('s_country_code');
-                    if (sCountryEl) {
-                        if (sCountryEl._countryListener) sCountryEl.removeEventListener('change', sCountryEl._countryListener);
-                        sCountryEl._countryListener = async () => {
-                            const val = sCountryEl.value;
-                            const bCountryEl = document.getElementById('b_country_code');
-                            if (bCountryEl && checkbox.checked) {
-                                bCountryEl.value = val;
-                                if (typeof fetchStates === 'function') {
-                                    // populate billing states and don't select any (we'll copy state separately if needed)
-                                    fetchStates(val, '', 'b_state_code');
-                                }
-                            }
-                        };
-                        sCountryEl.addEventListener('change', sCountryEl._countryListener);
-                    }
+                    /* -------------------------------------------------------------
+                    PINCODE LISTENERS
+                    ------------------------------------------------------------- */
 
-                    // shipping state change: copy to billing state (safe: wait if needed)
-                    const sStateEl = document.getElementById('s_state_code');
-                    if (sStateEl) {
-                        if (sStateEl._stateListener) sStateEl.removeEventListener('change', sStateEl._stateListener);
-                        sStateEl._stateListener = async () => {
-                            const val = sStateEl.value;
-                            if (!checkbox.checked) return;
-                            // try setting billing state (billing options may change after country change)
-                            const bStateEl = document.getElementById('b_state_code');
-                            if (bStateEl) {
-                                // if options present, set immediately
-                                if (bStateEl.options.length > 1) {
-                                    bStateEl.value = val;
-                                } else {
-                                    // wait until options are populated
-                                    await waitForBillingOptionsAndSet(val, 3000);
-                                }
+                    // SHIPPING PINCODE
+                    sZip.addEventListener("keyup", function () {
+                        const billingSection = document.getElementById("b_billing_address");
+                        let pin = this.value.trim();
+                        if (pin.length === 6) {
+                            loadPincodeData(pin, sCity, sState, sCountry, "", "", "");
+                            if (copyCheckbox.checked) {
+                                billingSection.classList.add("d-none");
+                                copyShippingToBilling();
+                            }else{
+                                billingSection.classList.remove("d-none");
                             }
-                        };
-                        sStateEl.addEventListener('change', sStateEl._stateListener);
-                    }
-                }
-
-                function unbindShippingListeners() {
-                    simpleFields.forEach(([s]) => {
-                        const sEl = document.getElementById(s);
-                        if (sEl && sEl._shippingListener) {
-                            sEl.removeEventListener('input', sEl._shippingListener);
-                            delete sEl._shippingListener;
+                            
                         }
                     });
-                    const sCountryEl = document.getElementById('s_country_code');
-                    if (sCountryEl && sCountryEl._countryListener) {
-                        sCountryEl.removeEventListener('change', sCountryEl._countryListener);
-                        delete sCountryEl._countryListener;
+
+                    // BILLING PINCODE
+                    bZip.addEventListener("keyup", function () {
+                        const billingSection = document.getElementById("b_billing_address");
+                        let pin = this.value.trim();
+                        if (pin.length === 6) {
+
+                            if (copyCheckbox.checked) {
+                                billingSection.classList.add("d-none");
+                                copyShippingToBilling();
+                            } else {
+                                loadPincodeData(pin, bCity, bState, bCountry, "", "", "");
+                                billingSection.classList.remove("d-none");
+                            }
+                        }
+                    });
+
+                    /* -------------------------------------------------------------
+                    CHECKBOX HANDLER
+                    ------------------------------------------------------------- */
+                    copyCheckbox.addEventListener("change", function () {
+                        const billingSection = document.getElementById("b_billing_address");
+                        if (this.checked) {
+                            copyShippingToBilling();
+                            billingSection.classList.add("d-none");
+                        } else {
+                            restoreBilling();
+                            billingSection.classList.remove("d-none");
+                        }
+                    });
+
+                    /* -------------------------------------------------------------
+                    PAGE LOAD AUTO-FILL
+                    ------------------------------------------------------------- */
+                    if (sZip.value.trim().length === 6) {
+                        loadPincodeData(
+                            sZip.value,
+                            sCity,
+                            sState,
+                            sCountry,
+                            document.getElementById("saved_city").value,
+                            document.getElementById("saved_state").value,
+                            document.getElementById("saved_country").value
+                        );
                     }
-                    const sStateEl = document.getElementById('s_state_code');
-                    if (sStateEl && sStateEl._stateListener) {
-                        sStateEl.removeEventListener('change', sStateEl._stateListener);
-                        delete sStateEl._stateListener;
+
+                    if (bZip.value.trim().length === 6) {
+                        loadPincodeData(
+                            bZip.value,
+                            bCity,
+                            bState,
+                            bCountry,
+                            originalBilling.city,
+                            originalBilling.state,
+                            originalBilling.country
+                        );
                     }
+
+                });
+            </script>
+            <script>
+                function calculateVolumetricWeight() {
+                    let length = parseFloat(document.getElementById("package_length").value) || 0;
+                    let breadth = parseFloat(document.getElementById("package_breadth").value) || 0;
+                    let height = parseFloat(document.getElementById("package_height").value) || 0;
+
+                    let volWeight = (length * breadth * height) / 5000;
+
+                    document.getElementById("package_vol_weight").placeholder = volWeight.toFixed(2);
                 }
 
-                function toggleCopyMode() {
-                    const billingSection = document.getElementById("b_billing_address");
-                    if (checkbox.checked) {
-                        billingSection.classList.add("d-none");
-                        copyOnce().then(() => {
-                            bindShippingListeners();
-                        });
-                    } else {
-                        unbindShippingListeners();
-                        billingSection.classList.remove("d-none");
-                    }
-                }
+                // Trigger calculation whenever any dimension changes
+                document.getElementById("package_length").addEventListener("input", calculateVolumetricWeight);
+                document.getElementById("package_breadth").addEventListener("input", calculateVolumetricWeight);
+                document.getElementById("package_height").addEventListener("input", calculateVolumetricWeight);
 
-                if (checkbox) {
-                    checkbox.addEventListener('change', toggleCopyMode);
-                    // apply on load if already checked (old input)
-                    if (checkbox.checked) toggleCopyMode();
-                }
-            })();
-        </script>
+                // Initial calculation (optional)
+                calculateVolumetricWeight();
+            </script>
 
-
-        <script>
-            const routes = {
-                states:  "{{ route('states', ['country_code' => ':country_code']) }}"
-            }
-            window.addEventListener('DOMContentLoaded', (event) => {
-                const oldShippingCountry = '{{ old('s_country_code', $order->s_country_code ?? '') }}';
-                const oldShippingState = '{{ old('s_state_code', $order->s_state_code ?? '') }}';
-                if (oldShippingCountry) {
-                    fetchStates(oldShippingCountry, oldShippingState, 's_state_code');
-                }
-                const oldBillingCountry = '{{ old('b_country_code', $order->b_country_code ?? '') }}';
-                const oldBillingState = '{{ old('b_state_code', $order->b_state_code ?? '') }}';
-                if (oldBillingCountry) {
-                    fetchStates(oldBillingCountry, oldBillingState, 'b_state_code');
-                }
-            });
-        </script>
     </x-slot>
 </x-layout>

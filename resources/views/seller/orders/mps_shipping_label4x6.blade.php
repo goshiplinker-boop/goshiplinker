@@ -89,24 +89,45 @@
                <b class="display-18">{{strtoupper($orders->payment_mode)}}</b><br>
               
                <b class="display-14">
-               {{ !empty($settings['hide_order_amount']) ? 'xxxxxxx' : getCurrencySymbol($orders->currency_code) . ($orders->order_total ?? '') }}
+               @if (strtolower($orders->payment_mode) != 'prepaid')                    
+                  @if (!empty($settings['hide_order_amount']))
+                     xxxxxxx
+                  @else
+                     {{ getCurrencySymbol($orders->currency_code) . ($orders->order_total ?? '') }}
+                  @endif
+               @endif
 
             </td>
          </tr>
       </table>
       <table class="details-table" width="275">
          <tr>
-            <td width="50%">
-               <b>ORDER DETAILS:</b><br>
-               Order No: {{$orders->vendor_order_number}}<br>
-               Order Date: {{$orders->channel_order_date}}<br>
-               Weight(Kg): {{$orders->package_dead_weight}}<br>
-               Dimension(cm): {{$orders->package_length}}x{{$orders->package_breadth}}x{{$orders->package_height}}<br>
-               Package: <b>{{$package_count}}</b>
-            </td>
+            @if($order_packages->isNotEmpty())                                    
+               @foreach ($order_packages as $k=>$order_package) 
+                  @if($k !=$package_no) @continue @endif                                         
+                  <td width="50%">
+                     <b>ORDER DETAILS:</b><br>
+                     Order No: {{$orders->vendor_order_number}}<br>
+                     Order Date: {{$orders->channel_order_date}}<br>
+                     Weight(Kg): {{floatval($order_package->dead_weight)}}<br>
+                     Dimension(cm): {{floatval($order_package->length)}}x{{floatval($order_package->breadth)}}x{{floatval($order_package->height)}}<br>
+                     Package: <b>{{$package_count}}</b>
+                   </td>
+               @endforeach                                      
+            @else
+               <td width="50%">
+                  <b>ORDER DETAILS:</b><br>
+                  Order No: {{$orders->vendor_order_number}}<br>
+                  Order Date: {{$orders->channel_order_date}}<br>
+                  Weight(Kg): {{$orders->package_dead_weight}}<br>
+                  Dimension(cm): {{$orders->package_length}}x{{$orders->package_breadth}}x{{$orders->package_height}}<br>
+                  Package: <b>{{$package_count}}</b>
+               </td>
+            @endif
+            
             <td width="50%">
                @if(empty($settings['hide_return_address']))                  
-                  <b>If undelivered, return to:</b><br>
+                  <b>Shipper Details:</b><br>
                   {{ $orders->shipmentInfo->return_location_address }}
                @endif
             </td>
@@ -140,6 +161,7 @@
          @endif
       </table>
       <table class="product-table" width="275">
+         @if(!isset($settings['hide_product_details']) || empty($settings['hide_product_details']))
          <thead>
             <tr>
                <th>#</th>
@@ -152,10 +174,11 @@
             <tr >
                <td>{{ $k+1}}</td>
                <td class="text-left">{{ !empty($settings['hide_product_name']) ? 'xxxxx' : $product->product_name }}</td>              
-               <td>{{ !empty($settings['hide_order_amount']) ? 'xxxxxxx' : $product->quantity }} </td>
+               <td>{{ $product->quantity }} </td>
             </tr>
             @endforeach            
          </tbody>
+         @endif
       </table>
       @if(!empty($settings['notes']))
       <div class="footer-notes">

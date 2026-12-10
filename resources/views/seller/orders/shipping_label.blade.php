@@ -147,6 +147,25 @@
                         <div class="flex-grow-1 ms-3">
                            <div class="row align-items-center">
                               <div class="col">
+                                 <h4 class="mb-0">Hide Product Details Whole Section</h4>
+                                 <p class="fs-5 text-body mb-0">By enabling this, all product details with pricing and total will be masked hidden</p>
+                              </div>
+                              <div class="col-auto">
+                                 <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="connectedAccountproductdetails" 
+                                    name="hide_product_details" {{ !empty($settings['hide_product_details']) ? 'checked' : '' }}>
+                                    <label class="form-check-label" for="connectedAccountproductdetails"></label>
+                                 </div>
+                              </div>
+                           </div>
+                        </div>
+                     </div>
+                  </div>
+                  <div class="list-group-item">
+                     <div class="d-flex">
+                        <div class="flex-grow-1 ms-3">
+                           <div class="row align-items-center">
+                              <div class="col">
                                  <h4 class="mb-0">Enable the Order Id Barcode</h4>
                                  <p class="fs-5 text-body mb-0">By enenabling this, order id barcode will show on shipping label</p>
                               </div>
@@ -199,7 +218,7 @@
                         </div>
                      </div>
                   </div>
-                  <div class="list-group-item">
+                  <!-- <div class="list-group-item">
                      <div class="d-flex">
                         <div class="flex-grow-1 ms-3">
                            <div class="row align-items-center">
@@ -212,6 +231,36 @@
                                     <input class="form-check-input" type="checkbox" id="auto_shipped" 
                                     name="auto_shipped" {{ (!isset($settings['auto_shipped']) OR !empty($settings['auto_shipped'])) ? 'checked' : '' }}>
                                     <label class="form-check-label" for="auto_shipped"></label>
+                                 </div>
+                              </div>
+                           </div>
+                        </div>
+                     </div>
+                  </div> -->
+                   <div class="list-group-item">
+                     <div class="d-flex">
+                        <div class="flex-grow-1 ms-3">
+                           <div class="row align-items-center">
+                              <div class="col">
+                                 <h4 class="mb-0">Default Weight & Dimenssions </h4>
+                                 <p class="fs-5 text-body mb-0">These are the default dimensions and weight for the order</p>
+                              </div>
+                              <div class="row">
+                                 <div class="col-sm-3 mb-3">
+                                    <label for="length" class="form-label">Length(CM)</label>
+                                    <input type="number" step="0.01" class="form-control form-control-sm length" name="length" value="{{$settings['length']??10}}">
+                                 </div>
+                                 <div class="col-sm-3 mb-3">
+                                    <label for="breadth" class="form-label">Breadth(CM)</label>
+                                    <input type="number" step="0.01" class="form-control form-control-sm breadth" name="breadth" value="{{$settings['breadth']??10}}">
+                                 </div>
+                                 <div class="col-sm-3 mb-3">
+                                    <label for="height" class="form-label">Height(CM)</label>
+                                    <input type="number" step="0.01" class="form-control form-control-sm height" name="height" value="{{$settings['height']??10}}">   
+                                 </div>  
+                                <div class="col-sm-3 mb-3">     
+                                    <label for="weight" class="form-label">Weight(KG)</label>                   
+                                    <input type="number" step="0.01" class="form-control form-control-sm weight" name="weight" value="{{$settings['weight']??0.10}}">
                                  </div>
                               </div>
                            </div>

@@ -54,6 +54,12 @@
             text-align: center;
             font-size: 9px;
          }
+         .label-number-footer {
+            position: absolute;
+            bottom: -35px;
+            right: -35px;
+            font-weight: 600;
+         }
       </style>         
    </head>
    <body>
@@ -68,6 +74,9 @@
                <span><b>Invoice No:</b> {{$orders->invoice_number}}</span><br>
                <span><b>Invoice Date:</b> {{$invoice_date}}</span><br>
                <span><b>Order No:</b> {{$orders->vendor_order_number}}</span><br>
+               @if(isset($orders->shipmentInfo->tracking_id))
+               <span><b>AWB No:</b> {{$orders->shipmentInfo->tracking_id}}</span><br>
+               @endif
                <span><b>Payment Mode:</b> {{$orders->payment_mode}}</span><br>
                <span><b>Place Of Supply:</b> {{$orders->company->state_code??""}}</span><br>
             </td>
@@ -143,8 +152,12 @@
                <td>{{ getCurrencySymbol($orders->currency_code) }}{{ $product->unit_price }}</td>
                <td>{{ $product->quantity }}</td>
                <td>{{ getCurrencySymbol($orders->currency_code) }}{{ $product->discount }}</td>
-               <td style="text-align:right">{{ getCurrencySymbol($orders->currency_code) }}{{ $product->total_price }}</td> <!-- Calculate taxable value server-side if not present -->
-               <td>{{ $product->tax_rate*100 }}%</td> <!-- IGST is missing; ensure it’s fetched correctly -->
+               @php
+                  $taxRate = $product->tax_rate * 100; // Convert to percentage
+                  $taxableAmount = ($taxRate>0) ? round(($product->total_price * 100) / (100 + $taxRate), 2) : 0; // Calculate taxable value if tax rate is greater than 0
+               @endphp
+               <td style="text-align:right">{{ getCurrencySymbol($orders->currency_code) }}{{ $taxableAmount }}</td> <!-- Calculate taxable value server-side if not present -->
+               <td>{{ $taxRate }}%</td> <!-- IGST is missing; ensure it’s fetched correctly -->
                <td  class="text-right">{{ $product->total_price }}</td>
             </tr>
             @endforeach
@@ -159,11 +172,14 @@
             </tr>
             @endforeach
             <tr>
-               <td colspan="3"></td>
+               <td colspan="3" class="text-left">{!! $buyerSettings['notes'] ?? '' !!}</td>
                <td colspan="5" class="text-center">@if (isset(auth()->guard('web')->user()->name)) {{auth()->guard('web')->user()->name }} @endif<br>@if($signature)<img src="{{ public_path('assets/images/companies/logo/' . $signature) }}" alt="Store Logo" class="pm-store-logo-height">@endif <br>Authorized Signature</td>
             </tr>  
          </tbody>
       </table>
+       <div class="label-number-footer">
+        {{$global_label_number}}
+      </div>
       <!-- <div class="footer-notes">
          <small>Powered by <i>Parcelmind</i></small>  
       </div> -->
