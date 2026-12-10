@@ -9,7 +9,13 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('companies', function (Blueprint $table) {
-
+           
+            $table->decimal(
+                'wallet_balance',
+                10,
+                2
+            )->default(0)
+             ->after('status');
             $table->json('vas')->nullable()->after('utm_data');
         });
     }
@@ -17,7 +23,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('companies', function (Blueprint $table) {
-
+            $table->dropColumn('wallet_balance');
             $table->dropColumn('vas');
         });
     }
