@@ -59,13 +59,13 @@
                                 <span class="nav-link-title">{{__('message.sidebar.orders')}}</span>
                             </a>
                         </div>
-                                                <div class="nav-item">
+                        <!-- <div class="nav-item">
                             <a class="nav-link @if(Request::segment(2) == 'vas') active @else collapsed @endif"
                                 href="{{ route('rto_score') }}" data-placement="left">
                                 <i class="bi bi-exclamation-triangle nav-icon"></i>
                                 <span class="nav-link-title">RTO Score<span class="badge bg-info rounded-pill ms-1">New</span></span>
                             </a>
-                        </div>
+                        </div> -->
                         <div class="nav-item">
                             <a class="nav-link @if(Request::segment(2) == 'ndr') active @else collapsed @endif"
                                 href="{{ route('seller.ndr_orders_list') }}" data-placement="left">
@@ -74,7 +74,7 @@
                             </a>
                         </div>
                         <!-- Collapse -->
-                            <div class="nav-item">
+                            <!-- <div class="nav-item">
                                 <a class="nav-link dropdown-toggle  @if(Request::segment(2) == 'notifications' && Request::segment(4) != 'wallet_history') active @endif "
                                     href="#" role="button" data-bs-toggle="collapse"
                                     data-bs-target="#navbarNotifications" aria-expanded="false"
@@ -136,7 +136,7 @@
                                 </div>
                                
                             </div>
-                       
+                        -->
                           
                         <div class="nav-item">
                             <a class="nav-link dropdown-toggle  @if(Request::segment(2) == 'wallet') active @else collapsed @endif "
