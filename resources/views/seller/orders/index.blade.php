@@ -1103,7 +1103,7 @@
                                                 <div class="dropdown-menu dropdown-menu-end mt-1" aria-labelledby="ordersExportDropdown1">
                                                     <span class="dropdown-header">Options</span>                                   
                                                     @if($order->status_code == 'N')
-                                                        <a class="dropdown-item" href="javascript:;" data-bs-toggle="offcanvas" data-bs-target="#BulkShipOrders" aria-controls="BulkShipOrders"><i class="bi bi-truck"></i> Ship Order</a>
+                                                        <a  class="dropdown-item btn-ship-order" data-id="{{ $order->id }}" data-company-id="{{ $order->company_id }}"  data-package_dead_weight="{{ $order->package_dead_weight }}" data-package_length="{{ $order->package_length }}"  data-package_breadth="{{ $order->package_breadth }}" data-package_height="{{ $order->package_height }}" data-shipping_pin="{{ $order->s_zipcode }}" data-pickup_pincode="{{ $defaultPickup->zipcode??'' }}" data-pickup_id="{{ $defaultPickup->id??'' }}" data-payment_mode="{{ $order->payment_mode }}" data-amount="{{ $order->order_total }}" data-bs-toggle="modal" data-bs-target="#shipOrderModal"><i class="bi bi-truck"></i> Ship Order</a>
                                                         <a class="dropdown-item whatsapp_address_confirmation"><i class="bi bi-whatsapp text-success"></i> Confirm Address</a>                                                        
                                                         <a class="dropdown-item" href="{{ route('order_edit', $order->id) }}"><i class="bi bi-pencil-square"></i> Edit Order</a>                                                        
                                                         <a class="dropdown-item cancelOrders" order_id="{{ $order->id }}"><i class="bi bi-x-circle"></i> Cancel Order</a>
@@ -1344,6 +1344,154 @@
     </x-slot>
 </x-layout>
 <script>
+//start code for shipping rate in popup
+const compareUrl = "{{ route(panelPrefix().'.shipping.rate_comparison') }}";
+
+let selectedCourierId = null;
+let currentOrderId = null;
+
+/**
+ * Load courier rates inside modal
+ */
+
+function loadCourierRatesFromModal(payload,order_id,pickup_id) {
+
+    $('#shipOrderModalBody').html(`
+        <div id="rateLoader" class="text-center my-3">
+            <div class="spinner-border text-primary"></div>
+            <div>Calculating shipping rates…</div>
+        </div>
+    `);
+
+    $.ajax({
+        url: compareUrl,
+        method: 'POST',
+        headers: {
+            "X-CSRF-TOKEN": document.querySelector('input[name="_token"]').value
+        },
+        contentType: 'application/json',
+        data: JSON.stringify(payload),
+
+        success: function (rates) {
+            $('#rateLoader').remove();
+
+            if (!Array.isArray(rates) || rates.length === 0) {
+                $('#shipOrderModalBody').html(
+                    '<div class="alert alert-soft-danger">No courier rates found</div>'
+                );
+                return;
+            }
+
+            let html = `
+                <h6 class="mb-3">Available Couriers</h6>
+                <div id="courierRateList">
+            `;
+
+            rates.forEach((rate,index) => {
+                html += `
+                    <div class="border rounded p-3 mb-2">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>${rate.courier_name}</strong>
+                                ${index==0 ? '<span class="badge bg-success ms-2">Best Price</span>' : ''}
+                                <br>
+                                <small class="text-muted">
+                                    Chargeable Weight: ${rate.chargeable_weight} Kg
+                                </small>
+                            </div>
+
+                            <div class="text-end">
+                                <div class="h5 text-primary mb-2">₹${rate.cost}</div>
+                                <button class="btn btn-sm btn-primary ship-order-btn"
+                                        data-courier-id="${rate.courier_id}"
+                                        data-pickup-id='${pickup_id}'
+                                        data-order-id='${order_id}'>
+                                    Ship Now
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += `</div>`;
+
+            $('#shipOrderModalBody').html(html);
+        },
+
+        error: function () {
+            $('#shipOrderModalBody').html(
+                '<div class="alert alert-soft-danger">Failed to load courier rates</div>'
+            );
+        }
+    });
+}
+$(document).on('click', '.ship-order-btn', function () {
+
+    const courier_id = $(this).data('courier-id');
+    const pickup_location_id = $(this).data('pickup-id');
+    const order_id = $(this).data('order-id');
+    const return_pickup_location_id = pickup_location_id;
+    // Disable all buttons to prevent double click
+    $('.ship-order-btn').prop('disabled', true);
+    $(this).text('Shipping...');
+
+    shipOrder({
+        courier_id: courier_id,
+        pickup_location_id: pickup_location_id,
+        order_ids:[order_id],
+        return_pickup_location_id:return_pickup_location_id
+    });
+});
+
+
+$(document).on('click', '.btn-ship-order', function () {
+
+    const orderId = $(this).data('id');
+   
+    const payload = {
+        destination_pincode: String($(this).data('shipping_pin')),
+        origin_pincode: String($(this).data('pickup_pincode')),
+        length: Number($(this).data('package_length')),
+        breadth:Number($(this).data('package_breadth')),
+        height: Number($(this).data('package_height')),
+        weight: Number($(this).data('package_dead_weight')),
+        amount: Number($(this).data('amount')),
+        is_cod: $(this).data('payment_mode') !== 'prepaid' ? 1 : 0,
+        courier_id:"",
+        seller_company_id:$(this).data('company-id')
+       
+    };
+    
+    pickup_id=Number($(this).data('pickup_id'));
+    loadCourierRatesFromModal(payload,orderId,pickup_id);
+
+    new bootstrap.Modal('#orderShipModal').show();
+});
+
+function shipOrder(payload) {
+    $.ajax({
+        url: routes.shiporders, // your ship order API
+        method: 'POST',
+        headers: {
+            "X-CSRF-TOKEN": document.querySelector('input[name="_token"]').value
+        },
+        contentType: 'application/json',
+        data: JSON.stringify(payload),
+
+        success: function (res) {
+            $('#shipOrderModal').modal('hide');
+             location.reload();
+        },
+
+        error: function () {
+            $('.ship-order-btn').prop('disabled', false).text('Ship now');
+        }
+    });
+}
+//code end for showing courier rate in popup
+</script>
+<script>
     const routes = {
         cancelOrders: "{{route('cancelOrders')}}",
         archiveOrders: "{{route('archiveOrders')}}",
@@ -1455,7 +1603,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var courier_id = $(this).attr("courier_id");
 
         // Build URL dynamically
-        var url = "/shipping/admin/orders/track/" + tracking_number + "/" + courier_id;
+        var url = "/seller/orders/track/" + tracking_number + "/" + courier_id;
 
         $.get(url, function (response) {
             //console.log("GET request done");
