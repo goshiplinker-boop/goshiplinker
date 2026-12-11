@@ -136,7 +136,7 @@ class ShopifyOrderSyncController extends Controller
     }
     private function syncOrdersForSetting($shopifyOrders, $setting, &$orderCount, &$alreadyImported,&$updatedOrders, &$unmappedPaymentCount, $companyId,&$unmappedCourierCount,$location_id,$syncType)
     {
-        \Log::info($shopifyOrders);
+        //\Log::info($shopifyOrders);
         $other_details = ($setting->other_details)?json_decode($setting->other_details,true):array();
         $order_fetch_status = $other_details['fetch_status']??'';
         // Fetch payment mappings for this channel
