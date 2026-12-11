@@ -26,7 +26,7 @@ class ShopifyWebhookController extends Controller
         ->where('channel_id', $channelId)
         ->first();
         $shopDomain = $channelSettings->channel_url??'';
-        $accessToken = $channelSettings->secret_key??'';
+        $accessToken = $channelSettings->access_token??'';
         // Use company_id and channel_id for processing business logic
         // Handle the incoming webhook based on the topic
         $channel_order_id = $request->id;

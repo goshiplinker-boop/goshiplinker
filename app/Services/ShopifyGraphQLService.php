@@ -758,43 +758,43 @@ class ShopifyGraphQLService
         $shop = preg_replace('#^https?://#i', '', trim($shop));
         $shop = rtrim($shop, '/');
         $setting = ChannelSetting::where('channel_url', $shop)->first();
-        if (!$setting || empty($setting->refresh_token) || empty($setting->access_token_expires_at)) {
-            if (empty($fallbackToken)) {
-                throw new \RuntimeException(
-                    "Shopify access token is missing for store: {$shop}"
-                );
-            }
+        if (!$setting) {
+            \Log::error("Shopify channel setting not found for shop: {$shop}");
             return $fallbackToken;
         }
+        \Log::info('Checking Shopify access token validity', [
+            'shop' => $shop,
+            'access_token_expires_at' => $setting->access_token_expires_at,
+        ]);
+        if ($setting->access_token) {
+            if (now()->lt(
+                Carbon::parse(
+                    $setting->access_token_expires_at
+                )->subMinutes(5)
+            )) {
+                return $setting->access_token ?: $fallbackToken;
+            }
+        }
         // Refresh five minutes before access-token expiry.
-        if (now()->lt(
-            Carbon::parse(
-                $setting->access_token_expires_at
-            )->subMinutes(5)
-        )) {
-            return $setting->secret_key ?: $fallbackToken;
-        }
-        if (
-            $setting->refresh_token_expires_at &&
-            now()->greaterThanOrEqualTo(
-                $setting->refresh_token_expires_at
-            )
-        ) {
-            throw new \RuntimeException(
-                "Shopify refresh token expired. Reconnect store: {$shop}"
-            );
-        }
+        \Log::info('Refreshing Shopify access token', [
+            'shop' => $shop,
+            'client_secret' => $setting->secret_key,
+            'client_id' => $setting->client_id,
+        ]);
         $response = Http::asForm()->post(
             "https://{$shop}/admin/oauth/access_token",
             [
-                'client_id' => env('SHOPIFY_API_KEY'),
-                'client_secret' => env('SHOPIFY_API_SECRET'),
-                'grant_type' => 'refresh_token',
-                'refresh_token' => $setting->refresh_token,
+                'client_id' => $setting->client_id,
+                'client_secret' => $setting->secret_key,
+                'grant_type' => 'client_credentials',
             ]
         );
+        \Log::info('Shopify access token refresh response', [
+            'shop' => $shop,
+            'response' => $response->body(),
+        ]);
         if (!$response->successful()) {
-            \Log::error('Shopify token refresh failed', [
+            \Log::error('Shopify access token  failed', [
                 'channel_setting_id' => $setting->id,
                 'status' => $response->status(),
             ]);
@@ -804,8 +804,7 @@ class ShopifyGraphQLService
         }
         $data = $response->json();
         if (
-            empty($data['access_token']) ||
-            empty($data['refresh_token']) ||
+            empty($data['access_token']) || 
             !isset($data['expires_in'])
         ) {
             throw new \RuntimeException(
@@ -813,18 +812,13 @@ class ShopifyGraphQLService
             );
         }
 
-        $setting->secret_key = $data['access_token'];
-        $setting->refresh_token = $data['refresh_token'];
+        $setting->access_token = $data['access_token'];
         $setting->access_token_expires_at = now()->addSeconds(
             (int) $data['expires_in']
         );
-        if (isset($data['refresh_token_expires_in'])) {
-            $setting->refresh_token_expires_at = now()->addSeconds(
-                (int) $data['refresh_token_expires_in']
-            );
-        }
+       
         $setting->save();
-        return $setting->secret_key;
+        return $setting->access_token;
     }
 
 

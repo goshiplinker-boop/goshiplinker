@@ -91,13 +91,18 @@ class ShopifyOrderSyncController extends Controller
                 do {
                     $response = $shopifyGraphQLService->query(
                         $setting->channel_url, 
-                        $setting->secret_key, 
+                        $setting->access_token, 
                         $shopifyGraphQLService->buildOrderQuery(), 
                         [
                             'ordersAfter' => $ordersAfter,
                             'searchQuery' => $searchQuery
                         ]
                     );
+                    \Log::info('Shopify Order Sync Response', [
+                        'company_id' => $companyId,
+                        'channel_id' => $setting->channel_id,
+                        'response' => $response->body(),
+                    ]);
                     if ($response->failed()) {
                         $errors[] = "Failed to fetch orders from " . $setting->channel_title . ": " . $response->body();
                         
@@ -131,6 +136,7 @@ class ShopifyOrderSyncController extends Controller
     }
     private function syncOrdersForSetting($shopifyOrders, $setting, &$orderCount, &$alreadyImported,&$updatedOrders, &$unmappedPaymentCount, $companyId,&$unmappedCourierCount,$location_id,$syncType)
     {
+        \Log::info($shopifyOrders);
         $other_details = ($setting->other_details)?json_decode($setting->other_details,true):array();
         $order_fetch_status = $other_details['fetch_status']??'';
         // Fetch payment mappings for this channel
@@ -440,7 +446,7 @@ class ShopifyOrderSyncController extends Controller
     {   
         
         $ShopifyGraphQLService = new ShopifyGraphQLService();
-        $shopifyAccessToken =$channel_settings->secret_key; 
+        $shopifyAccessToken =$channel_settings->access_token; 
         $shopUrl =$channel_settings->channel_url;
         $other_details =$channel_settings->other_details;
         $other_details = ($other_details)?json_decode($other_details,true):array();

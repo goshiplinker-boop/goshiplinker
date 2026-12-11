@@ -12,9 +12,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('channel_settings', function (Blueprint $table) {
-            $table->text('refresh_token')->nullable()->after('secret_key');
-            $table->timestamp('access_token_expires_at')->nullable()->after('refresh_token');
-            $table->timestamp('refresh_token_expires_at')->nullable()->after('access_token_expires_at');
+            $table->text('access_token')->nullable()->after('secret_key');
+            $table->timestamp('access_token_expires_at')->nullable()->after('access_token');
         });
     }
 
@@ -25,9 +24,8 @@ return new class extends Migration
     {
         Schema::table('channel_settings', function (Blueprint $table) {
             $table->dropColumn([
-                'refresh_token',
+                'access_token',
                 'access_token_expires_at',
-                'refresh_token_expires_at',
             ]);
         });
     }
