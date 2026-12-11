@@ -375,29 +375,46 @@ class OrderService
     }
     public function getPaymentMethod($order, $paymentMappings, &$unmappedPaymentCount)
     {
-        $paymentGateway = $order['paymentGateway'] ?? '';
-        // if (!$paymentGateway) {
-        //     return null;
-        // }
-        $paymentGateway = strtolower($paymentGateway);
-        $paymentMapping = $paymentMappings[$paymentGateway] ?? null;
-        if (!$paymentMapping) {
-            PaymentMapping::updateOrCreate(
-                [
-                    'channel_id' => $order['channel_id'],
-                    'company_id' => $order['company_id'],
-                    'gateway_name' => $paymentGateway,
-                ],
-                [
-                    'status' => 0,
-                ]
-            );
+        $paymentGateway = strtolower(trim($order['paymentGateway'] ?? ''));
 
+        // Guard: empty gateway
+        if ($paymentGateway === '') {
             $unmappedPaymentCount++;
             return null;
         }
 
-        return $paymentMapping->status ? $paymentMapping->payment_mode : null;
+        // Existing mapping
+        if (isset($paymentMappings[$paymentGateway])) {
+            $mapping = $paymentMappings[$paymentGateway];
+            return $mapping->status ? $mapping->payment_mode : null;
+        }
+
+        // Auto-map known gateways
+        $autoMap = [
+            'pending' => 'cod',
+            'partially_paid'    => 'cod',
+            'paid'    => 'prepaid',
+        ];
+
+        $paymentMode = $autoMap[$paymentGateway] ?? null;
+
+        PaymentMapping::updateOrCreate(
+            [
+                'channel_id'   => $order['channel_id'],
+                'company_id'   => $order['company_id'],
+                'gateway_name' => $paymentGateway,
+            ],
+            [
+                'payment_mode' => $paymentMode,
+                'status'       => $paymentMode ? 1 : 0,
+            ]
+        );
+
+        if (!$paymentMode) {
+            $unmappedPaymentCount++;
+        }
+
+        return $paymentMode;
     }
     public function getCourierId($order, $courierMappings, &$unmappedCourierCount)
     {

@@ -194,6 +194,63 @@ class ShopifyController extends Controller
     {
        return view('seller.channels.settings.shopify.create');
     }
+    public function store(Request $request)
+    {$accessToken = $this->shopifyGraphQLService->getValidAccessToken($request->channel_url, '');
+        // Retrieve the company ID from session
+        $companyId = session("company_id");
+
+        // Validate the request data
+        $validatedData = $request->validate([
+            'channel_title' => 'required|string|max:50',
+            'client_id' => 'required|string|max:255',
+            'secret_key' => 'required|string|max:255',
+            'brand_logo' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'brand_name' => 'required|string|max:20',
+            'channel_url' => 'required|string',
+            'other_details' => 'required|array',
+            'other_details.order_tags' => 'nullable|string',
+            'other_details.is_address_same' => 'required|numeric',
+            'other_details.pull_update_orders' => 'required|numeric',
+            'other_details.fetch_status' => 'required|string',
+            'status' => 'required|boolean',
+        ]);
+
+        // Handle file upload for brand_logo
+        if ($request->hasFile("brand_logo")) {
+            $file = $request->file("brand_logo");
+            $filename =
+                "brand_logo" .
+                time() .
+                "." .
+                $file->getClientOriginalExtension();
+            $file->move(public_path("assets/images/channels/logos"), $filename); // Save in public directory
+            $validatedData["brand_logo"] = $filename;
+        }
+        
+        // Create the channel entry
+        $channel = Channel::create([
+            "company_id" => $companyId,
+            "parent_id" => "2", // Assuming the parent ID is static
+            "name" => $validatedData["channel_title"],
+            "status" => $validatedData["status"],
+            "image_url" => "images/channels/shopify.png", // Set default image
+        ]);
+
+        // Prepare post data
+        $post_data = $validatedData;
+        $post_data["company_id"] = $companyId;
+        $post_data["channel_id"] = $channel->id; // Use the channel ID that was just created
+        $post_data["channel_code"] = $request->channel_code;
+        $post_data["other_details"] = json_encode($request->other_details);
+        // Create the ChannelSetting entry
+        ChannelSetting::create($post_data);
+        $accessToken = $this->shopifyGraphQLService->getValidAccessToken($request->channel_url, $request->secret_key);
+        
+        // Redirect to the channels list page with a success message
+        return redirect()
+            ->route("channels_list")
+            ->with("success", "Shopbase setting created successfully.");
+    }
     public function edit(string $id)
     {   
         $companyId = session('company_id');
