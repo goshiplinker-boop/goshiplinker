@@ -131,7 +131,18 @@ class OrderController extends Controller
 
         // Fetch supporting data
         $pickup_address = PickupLocation::where("status", 1)->where("company_id", $companyId)->get();
-        $all_couriers = CourierSetting::where("status", 1)->where("company_id", $companyId)->get()->keyBy('courier_id');
+        $defaultPickup = $pickup_address->firstWhere('default', 1)?? $pickup_address->first();
+        $parent_company_id = session('parent_company_id')??0;
+        $all_couriers = CourierSetting::with('sellersCouriers')
+            ->where('status', 1)
+            ->where('company_id', $parent_company_id)
+            ->whereHas('sellersCouriers', function ($q) use ($companyId) {
+                $q->where('seller_courier_status', 1)
+                ->where('main_courier_status', 1)
+                ->where('company_id', $companyId); 
+            })
+            ->get()
+            ->keyBy('courier_id');
         $all_channels = ChannelSetting::where("status", 1)->where("company_id", $companyId)->get()->keyBy('channel_id');
         $statuses = OrderStatus::where("status", 1)->get();
         $states = State::where("status", 1)->where('country_code','=','IN')->get();
@@ -198,6 +209,7 @@ class OrderController extends Controller
             "courier_mappings" => $unmapped_couriers,
             "filters" => $filters,
             "all_locations" => $pickup_address,
+            "defaultPickup" => $defaultPickup,
             "all_couriers" => $all_couriers,
             "all_channels" => $all_channels,
             "exist_custom_channel" => $custom_channel,
