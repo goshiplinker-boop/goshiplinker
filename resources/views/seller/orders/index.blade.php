@@ -1341,6 +1341,7 @@
             </div>
         </div>
       </div>
+      <x-order-modal id="shipOrderModal" title="Ship Order" />
     </x-slot>
 </x-layout>
 <script>
