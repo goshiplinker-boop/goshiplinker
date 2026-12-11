@@ -32,18 +32,12 @@
             {!! session('success') !!}
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
-        <video autoplay muted playsinline class="img-fluid pm-animated-alert" id="AlertAnimation">
-            <source src="{{ asset(env('PUBLIC_ASSETS') . '/images/others/Sign-success.webm') }}" type="video/webm">
-        </video>
         @endif
         @if(session('error'))
         <div class="alert alert-soft-danger alert-dismissible" role="alert">
             {!! session('error') !!}
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-        <video autoplay muted playsinline class="img-fluid pm-animated-alert" id="AlertAnimation">
-            <source src="{{ asset(env('PUBLIC_ASSETS') . '/images/others/Sign-alert.webm') }}" type="video/webm">
-        </video>        
+        </div>   
         @endif
         @if(session('warning'))
         <div class="alert alert-soft-warning alert-dismissible" role="alert">
