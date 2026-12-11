@@ -11517,3 +11517,519 @@
 #51 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php(23): require_once('...')
 #52 {main}
 "} 
+[2026-12-11 18:50:43] local.INFO: Checking Shopify access token validity {"shop":"v3dey4-y4.myshopify.com","access_token_expires_at":"2026-12-12 13:36:11"} 
+[2026-12-11 18:50:44] local.INFO: Shopify Order Sync Response {"company_id":"2","channel_id":14,"response":"{\"errors\":[{\"message\":\"This app is not approved to use the email field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":8,\"column\":17}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the email field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"email\"]},{\"message\":\"This app is not approved to use the phone field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":9,\"column\":17}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the phone field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"phone\"]},{\"message\":\"This app is not approved to use the address1 field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":47,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the address1 field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"billingAddress\",\"address1\"]},{\"message\":\"This app is not approved to use the address2 field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":48,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the address2 field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"billingAddress\",\"address2\"]},{\"message\":\"This app is not approved to use the firstName field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":55,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the firstName field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"billingAddress\",\"firstName\"]},{\"message\":\"This app is not approved to use the lastName field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":57,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the lastName field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"billingAddress\",\"lastName\"]},{\"message\":\"This app is not approved to use the name field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":58,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the name field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"billingAddress\",\"name\"]},{\"message\":\"This app is not approved to use the phone field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":59,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the phone field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"billingAddress\",\"phone\"]},{\"message\":\"This app is not approved to use the zip field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":62,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the zip field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"billingAddress\",\"zip\"]},{\"message\":\"This app is not approved to use the address1 field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":65,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the address1 field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"shippingAddress\",\"address1\"]},{\"message\":\"This app is not approved to use the address2 field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":66,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the address2 field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"shippingAddress\",\"address2\"]},{\"message\":\"This app is not approved to use the firstName field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":73,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the firstName field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"shippingAddress\",\"firstName\"]},{\"message\":\"This app is not approved to use the lastName field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":75,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the lastName field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"shippingAddress\",\"lastName\"]},{\"message\":\"This app is not approved to use the name field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":76,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the name field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"shippingAddress\",\"name\"]},{\"message\":\"This app is not approved to use the phone field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":77,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the phone field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"shippingAddress\",\"phone\"]},{\"message\":\"This app is not approved to use the zip field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":80,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the zip field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"shippingAddress\",\"zip\"]},{\"message\":\"This app is not approved to use the lastName field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":85,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the lastName field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"customer\",\"lastName\"]},{\"message\":\"This app is not approved to use the firstName field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":86,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the firstName field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"customer\",\"firstName\"]},{\"message\":\"This app is not approved to use the email field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":87,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the email field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"customer\",\"email\"]},{\"message\":\"This app is not approved to use the displayName field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":88,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the displayName field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"customer\",\"displayName\"]},{\"message\":\"This app is not approved to use the zip field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":124,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the zip field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"displayAddress\",\"zip\"]},{\"message\":\"This app is not approved to use the phone field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":128,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the phone field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"displayAddress\",\"phone\"]},{\"message\":\"This app is not approved to use the name field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":129,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the name field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"displayAddress\",\"name\"]},{\"message\":\"This app is not approved to use the lastName field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":130,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the lastName field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"displayAddress\",\"lastName\"]},{\"message\":\"This app is not approved to use the firstName field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":132,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the firstName field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"displayAddress\",\"firstName\"]},{\"message\":\"This app is not approved to use the address2 field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":138,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the address2 field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"displayAddress\",\"address2\"]},{\"message\":\"This app is not approved to use the address1 field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":139,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the address1 field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"displayAddress\",\"address1\"]},{\"message\":\"This app is not approved to use the email field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":8,\"column\":17}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the email field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"email\"]},{\"message\":\"This app is not approved to use the phone field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":9,\"column\":17}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the phone field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"phone\"]},{\"message\":\"This app is not approved to use the address1 field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":47,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the address1 field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"billingAddress\",\"address1\"]},{\"message\":\"This app is not approved to use the address2 field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":48,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the address2 field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"billingAddress\",\"address2\"]},{\"message\":\"This app is not approved to use the firstName field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":55,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the firstName field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"billingAddress\",\"firstName\"]},{\"message\":\"This app is not approved to use the lastName field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":57,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the lastName field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"billingAddress\",\"lastName\"]},{\"message\":\"This app is not approved to use the name field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":58,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the name field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"billingAddress\",\"name\"]},{\"message\":\"This app is not approved to use the phone field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":59,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the phone field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"billingAddress\",\"phone\"]},{\"message\":\"This app is not approved to use the zip field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":62,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the zip field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"billingAddress\",\"zip\"]},{\"message\":\"This app is not approved to use the address1 field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":65,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the address1 field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"shippingAddress\",\"address1\"]},{\"message\":\"This app is not approved to use the address2 field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":66,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the address2 field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"shippingAddress\",\"address2\"]},{\"message\":\"This app is not approved to use the firstName field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":73,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the firstName field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"shippingAddress\",\"firstName\"]},{\"message\":\"This app is not approved to use the lastName field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":75,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the lastName field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"shippingAddress\",\"lastName\"]},{\"message\":\"This app is not approved to use the name field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":76,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the name field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"shippingAddress\",\"name\"]},{\"message\":\"This app is not approved to use the phone field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":77,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the phone field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"shippingAddress\",\"phone\"]},{\"message\":\"This app is not approved to use the zip field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":80,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the zip field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"shippingAddress\",\"zip\"]},{\"message\":\"This app is not approved to use the lastName field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":85,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the lastName field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"customer\",\"lastName\"]},{\"message\":\"This app is not approved to use the firstName field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":86,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the firstName field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"customer\",\"firstName\"]},{\"message\":\"This app is not approved to use the email field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":87,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the email field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"customer\",\"email\"]},{\"message\":\"This app is not approved to use the displayName field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":88,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the displayName field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"customer\",\"displayName\"]},{\"message\":\"This app is not approved to use the zip field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":124,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the zip field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"displayAddress\",\"zip\"]},{\"message\":\"This app is not approved to use the phone field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":128,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the phone field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"displayAddress\",\"phone\"]},{\"message\":\"Too many execution errors, max error limit reached. Results truncated\"}],\"data\":{\"orders\":{\"edges\":[{\"cursor\":\"eyJsYXN0X2lkIjo3MjA5Nzg2MTE0MTI2LCJsYXN0X3ZhbHVlIjoxNzk2OTc2NTU2MDAwfQ==\",\"node\":{\"id\":\"gid://shopify/Order/7209786114126\",\"name\":\"#1001\",\"email\":null,\"phone\":null,\"clientIp\":\"223.233.75.33\",\"cancelledAt\":null,\"cancellation\":null,\"cancelReason\":null,\"confirmationNumber\":\"TZW5G6H13\",\"currencyCode\":\"INR\",\"createdAt\":\"2026-12-11T08:09:16Z\",\"tags\":[],\"poNumber\":null,\"unpaid\":false,\"updatedAt\":\"2026-12-11T08:09:18Z\",\"totalWeight\":\"500\",\"totalTipReceived\":{\"amount\":\"0.0\",\"currencyCode\":\"INR\"},\"note\":null,\"netPayment\":\"30.00\",\"paymentGatewayNames\":[\"manual\"],\"taxesIncluded\":true,\"taxExempt\":false,\"totalTax\":\"0.00\",\"totalShippingPrice\":\"0.00\",\"subtotalPrice\":\"30.00\",\"totalPrice\":\"30.00\",\"totalReceived\":\"30.00\",\"totalCapturable\":\"0.00\",\"totalDiscounts\":\"0.00\",\"discountCode\":null,\"discountCodes\":[],\"displayFinancialStatus\":\"PAID\",\"displayFulfillmentStatus\":\"UNFULFILLED\",\"fulfillable\":true,\"fullyPaid\":true,\"billingAddress\":{\"address1\":null,\"address2\":null,\"city\":\"Meerut\",\"company\":null,\"coordinatesValidated\":true,\"country\":\"India\",\"countryCode\":\"IN\",\"countryCodeV2\":\"IN\",\"firstName\":null,\"id\":\"gid://shopify/MailingAddress/15469340524622?model_name=Address\",\"lastName\":null,\"name\":null,\"phone\":null,\"province\":\"Uttar Pradesh\",\"provinceCode\":\"UP\",\"zip\":null},\"shippingAddress\":{\"address1\":null,\"address2\":null,\"city\":\"Meerut\",\"company\":null,\"coordinatesValidated\":true,\"country\":\"India\",\"countryCode\":\"IN\",\"countryCodeV2\":\"IN\",\"firstName\":null,\"id\":\"gid://shopify/MailingAddress/15469340491854?model_name=Address\",\"lastName\":null,\"name\":null,\"phone\":null,\"province\":\"Uttar Pradesh\",\"provinceCode\":\"UP\",\"zip\":null},\"billingAddressMatchesShippingAddress\":true,\"currentSubtotalLineItemsQuantity\":1,\"customer\":null,\"displayAddress\":{\"zip\":null,\"timeZone\":\"Asia/Kolkata\",\"provinceCode\":\"UP\",\"province\":\"Uttar Pradesh\",\"phone\":null,\"name\":null,\"lastName\":null,\"id\":\"gid://shopify/MailingAddress/15469340491854?model_name=Address\",\"firstName\":null,\"countryCode\":\"IN\",\"countryCodeV2\":\"IN\",\"country\":\"India\",\"company\":null,\"city\":\"Meerut\",\"address2\":null,\"address1\":null},\"lineItems\":{\"edges\":[{\"node\":{\"id\":\"gid://shopify/LineItem/17090242969678\",\"name\":\"test\",\"discountedTotal\":\"30.00\",\"discountedUnitPrice\":\"30.00\",\"quantity\":1,\"sku\":null,\"title\":\"test\",\"taxable\":true,\"taxLines\":[],\"totalDiscount\":\"0.00\",\"discountedTotalSet\":{\"shopMoney\":{\"amount\":\"30.0\",\"currencyCode\":\"INR\"}},\"discountAllocations\":[],\"fulfillableQuantity\":1,\"fulfillmentStatus\":\"unfulfilled\",\"nonFulfillableQuantity\":0,\"originalTotal\":\"30.00\",\"originalUnitPrice\":\"30.00\",\"originalTotalSet\":{\"shopMoney\":{\"amount\":\"30.0\",\"currencyCode\":\"INR\"}},\"product\":null}}],\"pageInfo\":{\"hasNextPage\":false,\"hasPreviousPage\":false,\"endCursor\":\"eyJsYXN0X2lkIjoxNzA5MDI0Mjk2OTY3OCwibGFzdF92YWx1ZSI6MTcwOTAyNDI5Njk2Nzh9\",\"startCursor\":\"eyJsYXN0X2lkIjoxNzA5MDI0Mjk2OTY3OCwibGFzdF92YWx1ZSI6MTcwOTAyNDI5Njk2Nzh9\"}},\"fulfillmentOrders\":{\"nodes\":[{\"id\":\"gid://shopify/FulfillmentOrder/8475761770574\"}]},\"fulfillments\":[]}},{\"cursor\":\"eyJsYXN0X2lkIjo3MjA5OTAxMjkzNjQ2LCJsYXN0X3ZhbHVlIjoxNzk2OTgxNzI4MDAwfQ==\",\"node\":{\"id\":\"gid://shopify/Order/7209901293646\",\"name\":\"#1002\",\"email\":null,\"phone\":null,\"clientIp\":\"223.233.75.33\",\"cancelledAt\":null,\"cancellation\":null,\"cancelReason\":null,\"confirmationNumber\":\"RAD0F30XW\",\"currencyCode\":\"INR\",\"createdAt\":\"2026-12-11T09:35:29Z\",\"tags\":[],\"poNumber\":null,\"unpaid\":false,\"updatedAt\":\"2026-12-11T09:35:30Z\",\"totalWeight\":\"500\",\"totalTipReceived\":{\"amount\":\"0.0\",\"currencyCode\":\"INR\"},\"note\":null,\"netPayment\":\"30.00\",\"paymentGatewayNames\":[\"manual\"],\"taxesIncluded\":true,\"taxExempt\":false,\"totalTax\":\"0.00\",\"totalShippingPrice\":\"0.00\",\"subtotalPrice\":\"30.00\",\"totalPrice\":\"30.00\",\"totalReceived\":\"30.00\",\"totalCapturable\":\"0.00\",\"totalDiscounts\":\"0.00\",\"discountCode\":null,\"discountCodes\":[],\"displayFinancialStatus\":\"PAID\",\"displayFulfillmentStatus\":\"UNFULFILLED\",\"fulfillable\":true,\"fullyPaid\":true,\"billingAddress\":{\"address1\":null,\"address2\":null,\"city\":\"Meerut\",\"company\":null,\"coordinatesValidated\":true,\"country\":\"India\",\"countryCode\":\"IN\",\"countryCodeV2\":\"IN\",\"firstName\":null,\"id\":\"gid://shopify/MailingAddress/15469607223374?model_name=Address\",\"lastName\":null,\"name\":null,\"phone\":null,\"province\":\"Uttar Pradesh\",\"provinceCode\":\"UP\",\"zip\":null},\"shippingAddress\":{\"address1\":null,\"address2\":null,\"city\":\"Meerut\",\"company\":null,\"coordinatesValidated\":true,\"country\":\"India\",\"countryCode\":\"IN\",\"countryCodeV2\":\"IN\",\"firstName\":null,\"id\":\"gid://shopify/MailingAddress/15469607190606?model_name=Address\",\"lastName\":null,\"name\":null,\"phone\":null,\"province\":\"Uttar Pradesh\",\"provinceCode\":\"UP\",\"zip\":null},\"billingAddressMatchesShippingAddress\":true,\"currentSubtotalLineItemsQuantity\":1,\"customer\":null,\"displayAddress\":{\"zip\":null,\"timeZone\":\"Asia/Kolkata\",\"provinceCode\":\"UP\",\"province\":\"Uttar Pradesh\",\"phone\":null,\"name\":null,\"lastName\":null,\"id\":\"gid://shopify/MailingAddress/15469607190606?model_name=Address\",\"firstName\":null,\"countryCode\":\"IN\",\"countryCodeV2\":\"IN\",\"country\":\"India\",\"company\":null,\"city\":\"Meerut\",\"address2\":null,\"address1\":null},\"lineItems\":{\"edges\":[{\"node\":{\"id\":\"gid://shopify/LineItem/17090457436238\",\"name\":\"test\",\"discountedTotal\":\"30.00\",\"discountedUnitPrice\":\"30.00\",\"quantity\":1,\"sku\":null,\"title\":\"test\",\"taxable\":true,\"taxLines\":[],\"totalDiscount\":\"0.00\",\"discountedTotalSet\":{\"shopMoney\":{\"amount\":\"30.0\",\"currencyCode\":\"INR\"}},\"discountAllocations\":[],\"fulfillableQuantity\":1,\"fulfillmentStatus\":\"unfulfilled\",\"nonFulfillableQuantity\":0,\"originalTotal\":\"30.00\",\"originalUnitPrice\":\"30.00\",\"originalTotalSet\":{\"shopMoney\":{\"amount\":\"30.0\",\"currencyCode\":\"INR\"}},\"product\":null}}],\"pageInfo\":{\"hasNextPage\":false,\"hasPreviousPage\":false,\"endCursor\":\"eyJsYXN0X2lkIjoxNzA5MDQ1NzQzNjIzOCwibGFzdF92YWx1ZSI6MTcwOTA0NTc0MzYyMzh9\",\"startCursor\":\"eyJsYXN0X2lkIjoxNzA5MDQ1NzQzNjIzOCwibGFzdF92YWx1ZSI6MTcwOTA0NTc0MzYyMzh9\"}},\"fulfillmentOrders\":{\"nodes\":[{\"id\":\"gid://shopify/FulfillmentOrder/8475883208782\"}]},\"fulfillments\":[]}}],\"pageInfo\":{\"hasNextPage\":false,\"hasPreviousPage\":false,\"endCursor\":\"eyJsYXN0X2lkIjo3MjA5OTAxMjkzNjQ2LCJsYXN0X3ZhbHVlIjoxNzk2OTgxNzI4MDAwfQ==\",\"startCursor\":\"eyJsYXN0X2lkIjo3MjA5Nzg2MTE0MTI2LCJsYXN0X3ZhbHVlIjoxNzk2OTc2NTU2MDAwfQ==\"}}},\"extensions\":{\"cost\":{\"requestedQueryCost\":331,\"actualQueryCost\":7,\"throttleStatus\":{\"maximumAvailable\":4000.0,\"currentlyAvailable\":3993,\"restoreRate\":200.0}}}}"} 
+[2026-12-11 18:53:16] local.INFO: Checking Shopify access token validity {"shop":"v3dey4-y4.myshopify.com","access_token_expires_at":"2026-12-12 13:36:11"} 
+[2026-12-11 18:53:17] local.INFO: Shopify Order Sync Response {"company_id":"2","channel_id":14,"response":"{\"errors\":[{\"message\":\"This app is not approved to use the email field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":8,\"column\":17}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the email field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"email\"]},{\"message\":\"This app is not approved to use the phone field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":9,\"column\":17}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the phone field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"phone\"]},{\"message\":\"This app is not approved to use the address1 field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":47,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the address1 field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"billingAddress\",\"address1\"]},{\"message\":\"This app is not approved to use the address2 field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":48,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the address2 field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"billingAddress\",\"address2\"]},{\"message\":\"This app is not approved to use the firstName field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":55,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the firstName field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"billingAddress\",\"firstName\"]},{\"message\":\"This app is not approved to use the lastName field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":57,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the lastName field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"billingAddress\",\"lastName\"]},{\"message\":\"This app is not approved to use the name field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":58,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the name field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"billingAddress\",\"name\"]},{\"message\":\"This app is not approved to use the phone field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":59,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the phone field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"billingAddress\",\"phone\"]},{\"message\":\"This app is not approved to use the zip field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":62,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the zip field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"billingAddress\",\"zip\"]},{\"message\":\"This app is not approved to use the address1 field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":65,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the address1 field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"shippingAddress\",\"address1\"]},{\"message\":\"This app is not approved to use the address2 field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":66,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the address2 field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"shippingAddress\",\"address2\"]},{\"message\":\"This app is not approved to use the firstName field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":73,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the firstName field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"shippingAddress\",\"firstName\"]},{\"message\":\"This app is not approved to use the lastName field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":75,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the lastName field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"shippingAddress\",\"lastName\"]},{\"message\":\"This app is not approved to use the name field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":76,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the name field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"shippingAddress\",\"name\"]},{\"message\":\"This app is not approved to use the phone field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":77,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the phone field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"shippingAddress\",\"phone\"]},{\"message\":\"This app is not approved to use the zip field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":80,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the zip field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"shippingAddress\",\"zip\"]},{\"message\":\"This app is not approved to use the lastName field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":85,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the lastName field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"customer\",\"lastName\"]},{\"message\":\"This app is not approved to use the firstName field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":86,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the firstName field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"customer\",\"firstName\"]},{\"message\":\"This app is not approved to use the email field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":87,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the email field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"customer\",\"email\"]},{\"message\":\"This app is not approved to use the displayName field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":88,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the displayName field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"customer\",\"displayName\"]},{\"message\":\"This app is not approved to use the zip field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":124,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the zip field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"displayAddress\",\"zip\"]},{\"message\":\"This app is not approved to use the phone field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":128,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the phone field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"displayAddress\",\"phone\"]},{\"message\":\"This app is not approved to use the name field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":129,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the name field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"displayAddress\",\"name\"]},{\"message\":\"This app is not approved to use the lastName field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":130,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the lastName field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"displayAddress\",\"lastName\"]},{\"message\":\"This app is not approved to use the firstName field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":132,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the firstName field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"displayAddress\",\"firstName\"]},{\"message\":\"This app is not approved to use the address2 field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":138,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the address2 field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"displayAddress\",\"address2\"]},{\"message\":\"This app is not approved to use the address1 field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":139,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the address1 field.\"},\"path\":[\"orders\",\"edges\",0,\"node\",\"displayAddress\",\"address1\"]},{\"message\":\"This app is not approved to use the email field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":8,\"column\":17}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the email field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"email\"]},{\"message\":\"This app is not approved to use the phone field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":9,\"column\":17}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the phone field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"phone\"]},{\"message\":\"This app is not approved to use the address1 field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":47,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the address1 field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"billingAddress\",\"address1\"]},{\"message\":\"This app is not approved to use the address2 field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":48,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the address2 field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"billingAddress\",\"address2\"]},{\"message\":\"This app is not approved to use the firstName field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":55,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the firstName field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"billingAddress\",\"firstName\"]},{\"message\":\"This app is not approved to use the lastName field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":57,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the lastName field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"billingAddress\",\"lastName\"]},{\"message\":\"This app is not approved to use the name field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":58,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the name field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"billingAddress\",\"name\"]},{\"message\":\"This app is not approved to use the phone field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":59,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the phone field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"billingAddress\",\"phone\"]},{\"message\":\"This app is not approved to use the zip field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":62,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the zip field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"billingAddress\",\"zip\"]},{\"message\":\"This app is not approved to use the address1 field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":65,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the address1 field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"shippingAddress\",\"address1\"]},{\"message\":\"This app is not approved to use the address2 field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":66,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the address2 field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"shippingAddress\",\"address2\"]},{\"message\":\"This app is not approved to use the firstName field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":73,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the firstName field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"shippingAddress\",\"firstName\"]},{\"message\":\"This app is not approved to use the lastName field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":75,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the lastName field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"shippingAddress\",\"lastName\"]},{\"message\":\"This app is not approved to use the name field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":76,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the name field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"shippingAddress\",\"name\"]},{\"message\":\"This app is not approved to use the phone field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":77,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the phone field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"shippingAddress\",\"phone\"]},{\"message\":\"This app is not approved to use the zip field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":80,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the zip field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"shippingAddress\",\"zip\"]},{\"message\":\"This app is not approved to use the lastName field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":85,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the lastName field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"customer\",\"lastName\"]},{\"message\":\"This app is not approved to use the firstName field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":86,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the firstName field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"customer\",\"firstName\"]},{\"message\":\"This app is not approved to use the email field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":87,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the email field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"customer\",\"email\"]},{\"message\":\"This app is not approved to use the displayName field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":88,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the displayName field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"customer\",\"displayName\"]},{\"message\":\"This app is not approved to use the zip field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":124,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the zip field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"displayAddress\",\"zip\"]},{\"message\":\"This app is not approved to use the phone field. See https://shopify.dev/docs/apps/launch/protected-customer-data for more details.\",\"locations\":[{\"line\":128,\"column\":21}],\"extensions\":{\"code\":\"ACCESS_DENIED\",\"documentation\":\"https://shopify.dev/docs/apps/launch/protected-customer-data\",\"requiredAccess\":\"Shopify approval is required before using the phone field.\"},\"path\":[\"orders\",\"edges\",1,\"node\",\"displayAddress\",\"phone\"]},{\"message\":\"Too many execution errors, max error limit reached. Results truncated\"}],\"data\":{\"orders\":{\"edges\":[{\"cursor\":\"eyJsYXN0X2lkIjo3MjA5Nzg2MTE0MTI2LCJsYXN0X3ZhbHVlIjoxNzk2OTc2NTU2MDAwfQ==\",\"node\":{\"id\":\"gid://shopify/Order/7209786114126\",\"name\":\"#1001\",\"email\":null,\"phone\":null,\"clientIp\":\"223.233.75.33\",\"cancelledAt\":null,\"cancellation\":null,\"cancelReason\":null,\"confirmationNumber\":\"TZW5G6H13\",\"currencyCode\":\"INR\",\"createdAt\":\"2026-12-11T08:09:16Z\",\"tags\":[],\"poNumber\":null,\"unpaid\":false,\"updatedAt\":\"2026-12-11T08:09:18Z\",\"totalWeight\":\"500\",\"totalTipReceived\":{\"amount\":\"0.0\",\"currencyCode\":\"INR\"},\"note\":null,\"netPayment\":\"30.00\",\"paymentGatewayNames\":[\"manual\"],\"taxesIncluded\":true,\"taxExempt\":false,\"totalTax\":\"0.00\",\"totalShippingPrice\":\"0.00\",\"subtotalPrice\":\"30.00\",\"totalPrice\":\"30.00\",\"totalReceived\":\"30.00\",\"totalCapturable\":\"0.00\",\"totalDiscounts\":\"0.00\",\"discountCode\":null,\"discountCodes\":[],\"displayFinancialStatus\":\"PAID\",\"displayFulfillmentStatus\":\"UNFULFILLED\",\"fulfillable\":true,\"fullyPaid\":true,\"billingAddress\":{\"address1\":null,\"address2\":null,\"city\":\"Meerut\",\"company\":null,\"coordinatesValidated\":true,\"country\":\"India\",\"countryCode\":\"IN\",\"countryCodeV2\":\"IN\",\"firstName\":null,\"id\":\"gid://shopify/MailingAddress/15469340524622?model_name=Address\",\"lastName\":null,\"name\":null,\"phone\":null,\"province\":\"Uttar Pradesh\",\"provinceCode\":\"UP\",\"zip\":null},\"shippingAddress\":{\"address1\":null,\"address2\":null,\"city\":\"Meerut\",\"company\":null,\"coordinatesValidated\":true,\"country\":\"India\",\"countryCode\":\"IN\",\"countryCodeV2\":\"IN\",\"firstName\":null,\"id\":\"gid://shopify/MailingAddress/15469340491854?model_name=Address\",\"lastName\":null,\"name\":null,\"phone\":null,\"province\":\"Uttar Pradesh\",\"provinceCode\":\"UP\",\"zip\":null},\"billingAddressMatchesShippingAddress\":true,\"currentSubtotalLineItemsQuantity\":1,\"customer\":null,\"displayAddress\":{\"zip\":null,\"timeZone\":\"Asia/Kolkata\",\"provinceCode\":\"UP\",\"province\":\"Uttar Pradesh\",\"phone\":null,\"name\":null,\"lastName\":null,\"id\":\"gid://shopify/MailingAddress/15469340491854?model_name=Address\",\"firstName\":null,\"countryCode\":\"IN\",\"countryCodeV2\":\"IN\",\"country\":\"India\",\"company\":null,\"city\":\"Meerut\",\"address2\":null,\"address1\":null},\"lineItems\":{\"edges\":[{\"node\":{\"id\":\"gid://shopify/LineItem/17090242969678\",\"name\":\"test\",\"discountedTotal\":\"30.00\",\"discountedUnitPrice\":\"30.00\",\"quantity\":1,\"sku\":null,\"title\":\"test\",\"taxable\":true,\"taxLines\":[],\"totalDiscount\":\"0.00\",\"discountedTotalSet\":{\"shopMoney\":{\"amount\":\"30.0\",\"currencyCode\":\"INR\"}},\"discountAllocations\":[],\"fulfillableQuantity\":1,\"fulfillmentStatus\":\"unfulfilled\",\"nonFulfillableQuantity\":0,\"originalTotal\":\"30.00\",\"originalUnitPrice\":\"30.00\",\"originalTotalSet\":{\"shopMoney\":{\"amount\":\"30.0\",\"currencyCode\":\"INR\"}},\"product\":null}}],\"pageInfo\":{\"hasNextPage\":false,\"hasPreviousPage\":false,\"endCursor\":\"eyJsYXN0X2lkIjoxNzA5MDI0Mjk2OTY3OCwibGFzdF92YWx1ZSI6MTcwOTAyNDI5Njk2Nzh9\",\"startCursor\":\"eyJsYXN0X2lkIjoxNzA5MDI0Mjk2OTY3OCwibGFzdF92YWx1ZSI6MTcwOTAyNDI5Njk2Nzh9\"}},\"fulfillmentOrders\":{\"nodes\":[{\"id\":\"gid://shopify/FulfillmentOrder/8475761770574\"}]},\"fulfillments\":[]}},{\"cursor\":\"eyJsYXN0X2lkIjo3MjA5OTAxMjkzNjQ2LCJsYXN0X3ZhbHVlIjoxNzk2OTgxNzI4MDAwfQ==\",\"node\":{\"id\":\"gid://shopify/Order/7209901293646\",\"name\":\"#1002\",\"email\":null,\"phone\":null,\"clientIp\":\"223.233.75.33\",\"cancelledAt\":null,\"cancellation\":null,\"cancelReason\":null,\"confirmationNumber\":\"RAD0F30XW\",\"currencyCode\":\"INR\",\"createdAt\":\"2026-12-11T09:35:29Z\",\"tags\":[],\"poNumber\":null,\"unpaid\":false,\"updatedAt\":\"2026-12-11T09:35:30Z\",\"totalWeight\":\"500\",\"totalTipReceived\":{\"amount\":\"0.0\",\"currencyCode\":\"INR\"},\"note\":null,\"netPayment\":\"30.00\",\"paymentGatewayNames\":[\"manual\"],\"taxesIncluded\":true,\"taxExempt\":false,\"totalTax\":\"0.00\",\"totalShippingPrice\":\"0.00\",\"subtotalPrice\":\"30.00\",\"totalPrice\":\"30.00\",\"totalReceived\":\"30.00\",\"totalCapturable\":\"0.00\",\"totalDiscounts\":\"0.00\",\"discountCode\":null,\"discountCodes\":[],\"displayFinancialStatus\":\"PAID\",\"displayFulfillmentStatus\":\"UNFULFILLED\",\"fulfillable\":true,\"fullyPaid\":true,\"billingAddress\":{\"address1\":null,\"address2\":null,\"city\":\"Meerut\",\"company\":null,\"coordinatesValidated\":true,\"country\":\"India\",\"countryCode\":\"IN\",\"countryCodeV2\":\"IN\",\"firstName\":null,\"id\":\"gid://shopify/MailingAddress/15469607223374?model_name=Address\",\"lastName\":null,\"name\":null,\"phone\":null,\"province\":\"Uttar Pradesh\",\"provinceCode\":\"UP\",\"zip\":null},\"shippingAddress\":{\"address1\":null,\"address2\":null,\"city\":\"Meerut\",\"company\":null,\"coordinatesValidated\":true,\"country\":\"India\",\"countryCode\":\"IN\",\"countryCodeV2\":\"IN\",\"firstName\":null,\"id\":\"gid://shopify/MailingAddress/15469607190606?model_name=Address\",\"lastName\":null,\"name\":null,\"phone\":null,\"province\":\"Uttar Pradesh\",\"provinceCode\":\"UP\",\"zip\":null},\"billingAddressMatchesShippingAddress\":true,\"currentSubtotalLineItemsQuantity\":1,\"customer\":null,\"displayAddress\":{\"zip\":null,\"timeZone\":\"Asia/Kolkata\",\"provinceCode\":\"UP\",\"province\":\"Uttar Pradesh\",\"phone\":null,\"name\":null,\"lastName\":null,\"id\":\"gid://shopify/MailingAddress/15469607190606?model_name=Address\",\"firstName\":null,\"countryCode\":\"IN\",\"countryCodeV2\":\"IN\",\"country\":\"India\",\"company\":null,\"city\":\"Meerut\",\"address2\":null,\"address1\":null},\"lineItems\":{\"edges\":[{\"node\":{\"id\":\"gid://shopify/LineItem/17090457436238\",\"name\":\"test\",\"discountedTotal\":\"30.00\",\"discountedUnitPrice\":\"30.00\",\"quantity\":1,\"sku\":null,\"title\":\"test\",\"taxable\":true,\"taxLines\":[],\"totalDiscount\":\"0.00\",\"discountedTotalSet\":{\"shopMoney\":{\"amount\":\"30.0\",\"currencyCode\":\"INR\"}},\"discountAllocations\":[],\"fulfillableQuantity\":1,\"fulfillmentStatus\":\"unfulfilled\",\"nonFulfillableQuantity\":0,\"originalTotal\":\"30.00\",\"originalUnitPrice\":\"30.00\",\"originalTotalSet\":{\"shopMoney\":{\"amount\":\"30.0\",\"currencyCode\":\"INR\"}},\"product\":null}}],\"pageInfo\":{\"hasNextPage\":false,\"hasPreviousPage\":false,\"endCursor\":\"eyJsYXN0X2lkIjoxNzA5MDQ1NzQzNjIzOCwibGFzdF92YWx1ZSI6MTcwOTA0NTc0MzYyMzh9\",\"startCursor\":\"eyJsYXN0X2lkIjoxNzA5MDQ1NzQzNjIzOCwibGFzdF92YWx1ZSI6MTcwOTA0NTc0MzYyMzh9\"}},\"fulfillmentOrders\":{\"nodes\":[{\"id\":\"gid://shopify/FulfillmentOrder/8475883208782\"}]},\"fulfillments\":[]}}],\"pageInfo\":{\"hasNextPage\":false,\"hasPreviousPage\":false,\"endCursor\":\"eyJsYXN0X2lkIjo3MjA5OTAxMjkzNjQ2LCJsYXN0X3ZhbHVlIjoxNzk2OTgxNzI4MDAwfQ==\",\"startCursor\":\"eyJsYXN0X2lkIjo3MjA5Nzg2MTE0MTI2LCJsYXN0X3ZhbHVlIjoxNzk2OTc2NTU2MDAwfQ==\"}}},\"extensions\":{\"cost\":{\"requestedQueryCost\":331,\"actualQueryCost\":7,\"throttleStatus\":{\"maximumAvailable\":4000.0,\"currentlyAvailable\":3993,\"restoreRate\":200.0}}}}"} 
+[2026-12-11 18:53:17] local.ERROR: array (
+  0 => 
+  array (
+    'cursor' => 'eyJsYXN0X2lkIjo3MjA5Nzg2MTE0MTI2LCJsYXN0X3ZhbHVlIjoxNzk2OTc2NTU2MDAwfQ==',
+    'node' => 
+    array (
+      'id' => 'gid://shopify/Order/7209786114126',
+      'name' => '#1001',
+      'email' => NULL,
+      'phone' => NULL,
+      'clientIp' => '223.233.75.33',
+      'cancelledAt' => NULL,
+      'cancellation' => NULL,
+      'cancelReason' => NULL,
+      'confirmationNumber' => 'TZW5G6H13',
+      'currencyCode' => 'INR',
+      'createdAt' => '2026-12-11T08:09:16Z',
+      'tags' => 
+      array (
+      ),
+      'poNumber' => NULL,
+      'unpaid' => false,
+      'updatedAt' => '2026-12-11T08:09:18Z',
+      'totalWeight' => '500',
+      'totalTipReceived' => 
+      array (
+        'amount' => '0.0',
+        'currencyCode' => 'INR',
+      ),
+      'note' => NULL,
+      'netPayment' => '30.00',
+      'paymentGatewayNames' => 
+      array (
+        0 => 'manual',
+      ),
+      'taxesIncluded' => true,
+      'taxExempt' => false,
+      'totalTax' => '0.00',
+      'totalShippingPrice' => '0.00',
+      'subtotalPrice' => '30.00',
+      'totalPrice' => '30.00',
+      'totalReceived' => '30.00',
+      'totalCapturable' => '0.00',
+      'totalDiscounts' => '0.00',
+      'discountCode' => NULL,
+      'discountCodes' => 
+      array (
+      ),
+      'displayFinancialStatus' => 'PAID',
+      'displayFulfillmentStatus' => 'UNFULFILLED',
+      'fulfillable' => true,
+      'fullyPaid' => true,
+      'billingAddress' => 
+      array (
+        'address1' => NULL,
+        'address2' => NULL,
+        'city' => 'Meerut',
+        'company' => NULL,
+        'coordinatesValidated' => true,
+        'country' => 'India',
+        'countryCode' => 'IN',
+        'countryCodeV2' => 'IN',
+        'firstName' => NULL,
+        'id' => 'gid://shopify/MailingAddress/15469340524622?model_name=Address',
+        'lastName' => NULL,
+        'name' => NULL,
+        'phone' => NULL,
+        'province' => 'Uttar Pradesh',
+        'provinceCode' => 'UP',
+        'zip' => NULL,
+      ),
+      'shippingAddress' => 
+      array (
+        'address1' => NULL,
+        'address2' => NULL,
+        'city' => 'Meerut',
+        'company' => NULL,
+        'coordinatesValidated' => true,
+        'country' => 'India',
+        'countryCode' => 'IN',
+        'countryCodeV2' => 'IN',
+        'firstName' => NULL,
+        'id' => 'gid://shopify/MailingAddress/15469340491854?model_name=Address',
+        'lastName' => NULL,
+        'name' => NULL,
+        'phone' => NULL,
+        'province' => 'Uttar Pradesh',
+        'provinceCode' => 'UP',
+        'zip' => NULL,
+      ),
+      'billingAddressMatchesShippingAddress' => true,
+      'currentSubtotalLineItemsQuantity' => 1,
+      'customer' => NULL,
+      'displayAddress' => 
+      array (
+        'zip' => NULL,
+        'timeZone' => 'Asia/Kolkata',
+        'provinceCode' => 'UP',
+        'province' => 'Uttar Pradesh',
+        'phone' => NULL,
+        'name' => NULL,
+        'lastName' => NULL,
+        'id' => 'gid://shopify/MailingAddress/15469340491854?model_name=Address',
+        'firstName' => NULL,
+        'countryCode' => 'IN',
+        'countryCodeV2' => 'IN',
+        'country' => 'India',
+        'company' => NULL,
+        'city' => 'Meerut',
+        'address2' => NULL,
+        'address1' => NULL,
+      ),
+      'lineItems' => 
+      array (
+        'edges' => 
+        array (
+          0 => 
+          array (
+            'node' => 
+            array (
+              'id' => 'gid://shopify/LineItem/17090242969678',
+              'name' => 'test',
+              'discountedTotal' => '30.00',
+              'discountedUnitPrice' => '30.00',
+              'quantity' => 1,
+              'sku' => NULL,
+              'title' => 'test',
+              'taxable' => true,
+              'taxLines' => 
+              array (
+              ),
+              'totalDiscount' => '0.00',
+              'discountedTotalSet' => 
+              array (
+                'shopMoney' => 
+                array (
+                  'amount' => '30.0',
+                  'currencyCode' => 'INR',
+                ),
+              ),
+              'discountAllocations' => 
+              array (
+              ),
+              'fulfillableQuantity' => 1,
+              'fulfillmentStatus' => 'unfulfilled',
+              'nonFulfillableQuantity' => 0,
+              'originalTotal' => '30.00',
+              'originalUnitPrice' => '30.00',
+              'originalTotalSet' => 
+              array (
+                'shopMoney' => 
+                array (
+                  'amount' => '30.0',
+                  'currencyCode' => 'INR',
+                ),
+              ),
+              'product' => NULL,
+            ),
+          ),
+        ),
+        'pageInfo' => 
+        array (
+          'hasNextPage' => false,
+          'hasPreviousPage' => false,
+          'endCursor' => 'eyJsYXN0X2lkIjoxNzA5MDI0Mjk2OTY3OCwibGFzdF92YWx1ZSI6MTcwOTAyNDI5Njk2Nzh9',
+          'startCursor' => 'eyJsYXN0X2lkIjoxNzA5MDI0Mjk2OTY3OCwibGFzdF92YWx1ZSI6MTcwOTAyNDI5Njk2Nzh9',
+        ),
+      ),
+      'fulfillmentOrders' => 
+      array (
+        'nodes' => 
+        array (
+          0 => 
+          array (
+            'id' => 'gid://shopify/FulfillmentOrder/8475761770574',
+          ),
+        ),
+      ),
+      'fulfillments' => 
+      array (
+      ),
+    ),
+  ),
+  1 => 
+  array (
+    'cursor' => 'eyJsYXN0X2lkIjo3MjA5OTAxMjkzNjQ2LCJsYXN0X3ZhbHVlIjoxNzk2OTgxNzI4MDAwfQ==',
+    'node' => 
+    array (
+      'id' => 'gid://shopify/Order/7209901293646',
+      'name' => '#1002',
+      'email' => NULL,
+      'phone' => NULL,
+      'clientIp' => '223.233.75.33',
+      'cancelledAt' => NULL,
+      'cancellation' => NULL,
+      'cancelReason' => NULL,
+      'confirmationNumber' => 'RAD0F30XW',
+      'currencyCode' => 'INR',
+      'createdAt' => '2026-12-11T09:35:29Z',
+      'tags' => 
+      array (
+      ),
+      'poNumber' => NULL,
+      'unpaid' => false,
+      'updatedAt' => '2026-12-11T09:35:30Z',
+      'totalWeight' => '500',
+      'totalTipReceived' => 
+      array (
+        'amount' => '0.0',
+        'currencyCode' => 'INR',
+      ),
+      'note' => NULL,
+      'netPayment' => '30.00',
+      'paymentGatewayNames' => 
+      array (
+        0 => 'manual',
+      ),
+      'taxesIncluded' => true,
+      'taxExempt' => false,
+      'totalTax' => '0.00',
+      'totalShippingPrice' => '0.00',
+      'subtotalPrice' => '30.00',
+      'totalPrice' => '30.00',
+      'totalReceived' => '30.00',
+      'totalCapturable' => '0.00',
+      'totalDiscounts' => '0.00',
+      'discountCode' => NULL,
+      'discountCodes' => 
+      array (
+      ),
+      'displayFinancialStatus' => 'PAID',
+      'displayFulfillmentStatus' => 'UNFULFILLED',
+      'fulfillable' => true,
+      'fullyPaid' => true,
+      'billingAddress' => 
+      array (
+        'address1' => NULL,
+        'address2' => NULL,
+        'city' => 'Meerut',
+        'company' => NULL,
+        'coordinatesValidated' => true,
+        'country' => 'India',
+        'countryCode' => 'IN',
+        'countryCodeV2' => 'IN',
+        'firstName' => NULL,
+        'id' => 'gid://shopify/MailingAddress/15469607223374?model_name=Address',
+        'lastName' => NULL,
+        'name' => NULL,
+        'phone' => NULL,
+        'province' => 'Uttar Pradesh',
+        'provinceCode' => 'UP',
+        'zip' => NULL,
+      ),
+      'shippingAddress' => 
+      array (
+        'address1' => NULL,
+        'address2' => NULL,
+        'city' => 'Meerut',
+        'company' => NULL,
+        'coordinatesValidated' => true,
+        'country' => 'India',
+        'countryCode' => 'IN',
+        'countryCodeV2' => 'IN',
+        'firstName' => NULL,
+        'id' => 'gid://shopify/MailingAddress/15469607190606?model_name=Address',
+        'lastName' => NULL,
+        'name' => NULL,
+        'phone' => NULL,
+        'province' => 'Uttar Pradesh',
+        'provinceCode' => 'UP',
+        'zip' => NULL,
+      ),
+      'billingAddressMatchesShippingAddress' => true,
+      'currentSubtotalLineItemsQuantity' => 1,
+      'customer' => NULL,
+      'displayAddress' => 
+      array (
+        'zip' => NULL,
+        'timeZone' => 'Asia/Kolkata',
+        'provinceCode' => 'UP',
+        'province' => 'Uttar Pradesh',
+        'phone' => NULL,
+        'name' => NULL,
+        'lastName' => NULL,
+        'id' => 'gid://shopify/MailingAddress/15469607190606?model_name=Address',
+        'firstName' => NULL,
+        'countryCode' => 'IN',
+        'countryCodeV2' => 'IN',
+        'country' => 'India',
+        'company' => NULL,
+        'city' => 'Meerut',
+        'address2' => NULL,
+        'address1' => NULL,
+      ),
+      'lineItems' => 
+      array (
+        'edges' => 
+        array (
+          0 => 
+          array (
+            'node' => 
+            array (
+              'id' => 'gid://shopify/LineItem/17090457436238',
+              'name' => 'test',
+              'discountedTotal' => '30.00',
+              'discountedUnitPrice' => '30.00',
+              'quantity' => 1,
+              'sku' => NULL,
+              'title' => 'test',
+              'taxable' => true,
+              'taxLines' => 
+              array (
+              ),
+              'totalDiscount' => '0.00',
+              'discountedTotalSet' => 
+              array (
+                'shopMoney' => 
+                array (
+                  'amount' => '30.0',
+                  'currencyCode' => 'INR',
+                ),
+              ),
+              'discountAllocations' => 
+              array (
+              ),
+              'fulfillableQuantity' => 1,
+              'fulfillmentStatus' => 'unfulfilled',
+              'nonFulfillableQuantity' => 0,
+              'originalTotal' => '30.00',
+              'originalUnitPrice' => '30.00',
+              'originalTotalSet' => 
+              array (
+                'shopMoney' => 
+                array (
+                  'amount' => '30.0',
+                  'currencyCode' => 'INR',
+                ),
+              ),
+              'product' => NULL,
+            ),
+          ),
+        ),
+        'pageInfo' => 
+        array (
+          'hasNextPage' => false,
+          'hasPreviousPage' => false,
+          'endCursor' => 'eyJsYXN0X2lkIjoxNzA5MDQ1NzQzNjIzOCwibGFzdF92YWx1ZSI6MTcwOTA0NTc0MzYyMzh9',
+          'startCursor' => 'eyJsYXN0X2lkIjoxNzA5MDQ1NzQzNjIzOCwibGFzdF92YWx1ZSI6MTcwOTA0NTc0MzYyMzh9',
+        ),
+      ),
+      'fulfillmentOrders' => 
+      array (
+        'nodes' => 
+        array (
+          0 => 
+          array (
+            'id' => 'gid://shopify/FulfillmentOrder/8475883208782',
+          ),
+        ),
+      ),
+      'fulfillments' => 
+      array (
+      ),
+    ),
+  ),
+)  
+[2026-12-11 19:50:09] local.ERROR: Class "App\Models\rtoRecommendation" not found {"userId":2,"exception":"[object] (Error(code: 0): Class \"App\\Models\\rtoRecommendation\" not found at /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Database/Eloquent/Concerns/HasRelationships.php:1035)
+[stacktrace]
+#0 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Database/Eloquent/Concerns/HasRelationships.php(214): Illuminate\\Database\\Eloquent\\Model->newRelatedInstance()
+#1 /var/www/goshiplinker/app/Models/Order.php(232): Illuminate\\Database\\Eloquent\\Model->hasOne()
+#2 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Database/Eloquent/Builder.php(967): App\\Models\\Order->rtoRecommendation()
+#3 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Database/Eloquent/Relations/Relation.php(119): Illuminate\\Database\\Eloquent\\Builder->{closure:Illuminate\\Database\\Eloquent\\Builder::getRelation():965}()
+#4 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Database/Eloquent/Builder.php(965): Illuminate\\Database\\Eloquent\\Relations\\Relation::noConstraints()
+#5 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Database/Eloquent/Builder.php(939): Illuminate\\Database\\Eloquent\\Builder->getRelation()
+#6 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Database/Eloquent/Builder.php(919): Illuminate\\Database\\Eloquent\\Builder->eagerLoadRelation()
+#7 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Database/Eloquent/Builder.php(885): Illuminate\\Database\\Eloquent\\Builder->eagerLoadRelations()
+#8 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Database/Concerns/BuildsQueries.php(56): Illuminate\\Database\\Eloquent\\Builder->get()
+#9 /var/www/goshiplinker/vendor/maatwebsite/excel/src/Sheet.php(495): Illuminate\\Database\\Eloquent\\Builder->chunk()
+#10 /var/www/goshiplinker/vendor/maatwebsite/excel/src/Sheet.php(210): Maatwebsite\\Excel\\Sheet->fromQuery()
+#11 /var/www/goshiplinker/vendor/maatwebsite/excel/src/Writer.php(71): Maatwebsite\\Excel\\Sheet->export()
+#12 /var/www/goshiplinker/vendor/maatwebsite/excel/src/Excel.php(204): Maatwebsite\\Excel\\Writer->export()
+#13 /var/www/goshiplinker/vendor/maatwebsite/excel/src/Excel.php(91): Maatwebsite\\Excel\\Excel->export()
+#14 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Support/Facades/Facade.php(363): Maatwebsite\\Excel\\Excel->download()
+#15 /var/www/goshiplinker/app/Http/Controllers/Seller/OrderController.php(2846): Illuminate\\Support\\Facades\\Facade::__callStatic()
+#16 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Routing/ControllerDispatcher.php(46): App\\Http\\Controllers\\Seller\\OrderController->exportOrders()
+#17 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Routing/Route.php(265): Illuminate\\Routing\\ControllerDispatcher->dispatch()
+#18 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Routing/Route.php(211): Illuminate\\Routing\\Route->runController()
+#19 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Routing/Router.php(822): Illuminate\\Routing\\Route->run()
+#20 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(180): Illuminate\\Routing\\Router->{closure:Illuminate\\Routing\\Router::runRouteWithinStack():821}()
+#21 /var/www/goshiplinker/app/Http/Middleware/SellerAuthentication.php(24): Illuminate\\Pipeline\\Pipeline->{closure:Illuminate\\Pipeline\\Pipeline::prepareDestination():178}()
+#22 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): App\\Http\\Middleware\\SellerAuthentication->handle()
+#23 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Routing/Middleware/SubstituteBindings.php(50): Illuminate\\Pipeline\\Pipeline->{closure:{closure:Illuminate\\Pipeline\\Pipeline::carry():194}:195}()
+#24 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\\Routing\\Middleware\\SubstituteBindings->handle()
+#25 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/VerifyCsrfToken.php(87): Illuminate\\Pipeline\\Pipeline->{closure:{closure:Illuminate\\Pipeline\\Pipeline::carry():194}:195}()
+#26 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\\Foundation\\Http\\Middleware\\VerifyCsrfToken->handle()
+#27 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/View/Middleware/ShareErrorsFromSession.php(48): Illuminate\\Pipeline\\Pipeline->{closure:{closure:Illuminate\\Pipeline\\Pipeline::carry():194}:195}()
+#28 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\\View\\Middleware\\ShareErrorsFromSession->handle()
+#29 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Session/Middleware/StartSession.php(120): Illuminate\\Pipeline\\Pipeline->{closure:{closure:Illuminate\\Pipeline\\Pipeline::carry():194}:195}()
+#30 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Session/Middleware/StartSession.php(63): Illuminate\\Session\\Middleware\\StartSession->handleStatefulRequest()
+#31 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\\Session\\Middleware\\StartSession->handle()
+#32 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Cookie/Middleware/AddQueuedCookiesToResponse.php(36): Illuminate\\Pipeline\\Pipeline->{closure:{closure:Illuminate\\Pipeline\\Pipeline::carry():194}:195}()
+#33 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse->handle()
+#34 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Cookie/Middleware/EncryptCookies.php(74): Illuminate\\Pipeline\\Pipeline->{closure:{closure:Illuminate\\Pipeline\\Pipeline::carry():194}:195}()
+#35 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\\Cookie\\Middleware\\EncryptCookies->handle()
+#36 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(137): Illuminate\\Pipeline\\Pipeline->{closure:{closure:Illuminate\\Pipeline\\Pipeline::carry():194}:195}()
+#37 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Routing/Router.php(821): Illuminate\\Pipeline\\Pipeline->then()
+#38 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Routing/Router.php(800): Illuminate\\Routing\\Router->runRouteWithinStack()
+#39 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Routing/Router.php(764): Illuminate\\Routing\\Router->runRoute()
+#40 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Routing/Router.php(753): Illuminate\\Routing\\Router->dispatchToRoute()
+#41 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Foundation/Http/Kernel.php(200): Illuminate\\Routing\\Router->dispatch()
+#42 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(180): Illuminate\\Foundation\\Http\\Kernel->{closure:Illuminate\\Foundation\\Http\\Kernel::dispatchToRouter():197}()
+#43 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/TransformsRequest.php(21): Illuminate\\Pipeline\\Pipeline->{closure:Illuminate\\Pipeline\\Pipeline::prepareDestination():178}()
+#44 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/ConvertEmptyStringsToNull.php(31): Illuminate\\Foundation\\Http\\Middleware\\TransformsRequest->handle()
+#45 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\\Foundation\\Http\\Middleware\\ConvertEmptyStringsToNull->handle()
+#46 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/TransformsRequest.php(21): Illuminate\\Pipeline\\Pipeline->{closure:{closure:Illuminate\\Pipeline\\Pipeline::carry():194}:195}()
+#47 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/TrimStrings.php(51): Illuminate\\Foundation\\Http\\Middleware\\TransformsRequest->handle()
+#48 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\\Foundation\\Http\\Middleware\\TrimStrings->handle()
+#49 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Http/Middleware/ValidatePostSize.php(27): Illuminate\\Pipeline\\Pipeline->{closure:{closure:Illuminate\\Pipeline\\Pipeline::carry():194}:195}()
+#50 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\\Http\\Middleware\\ValidatePostSize->handle()
+#51 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/PreventRequestsDuringMaintenance.php(109): Illuminate\\Pipeline\\Pipeline->{closure:{closure:Illuminate\\Pipeline\\Pipeline::carry():194}:195}()
+#52 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\\Foundation\\Http\\Middleware\\PreventRequestsDuringMaintenance->handle()
+#53 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Http/Middleware/HandleCors.php(61): Illuminate\\Pipeline\\Pipeline->{closure:{closure:Illuminate\\Pipeline\\Pipeline::carry():194}:195}()
+#54 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\\Http\\Middleware\\HandleCors->handle()
+#55 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Http/Middleware/TrustProxies.php(58): Illuminate\\Pipeline\\Pipeline->{closure:{closure:Illuminate\\Pipeline\\Pipeline::carry():194}:195}()
+#56 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\\Http\\Middleware\\TrustProxies->handle()
+#57 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/InvokeDeferredCallbacks.php(22): Illuminate\\Pipeline\\Pipeline->{closure:{closure:Illuminate\\Pipeline\\Pipeline::carry():194}:195}()
+#58 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\\Foundation\\Http\\Middleware\\InvokeDeferredCallbacks->handle()
+#59 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Http/Middleware/ValidatePathEncoding.php(26): Illuminate\\Pipeline\\Pipeline->{closure:{closure:Illuminate\\Pipeline\\Pipeline::carry():194}:195}()
+#60 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\\Http\\Middleware\\ValidatePathEncoding->handle()
+#61 /var/www/goshiplinker/app/Http/Middleware/SetGuardSession.php(28): Illuminate\\Pipeline\\Pipeline->{closure:{closure:Illuminate\\Pipeline\\Pipeline::carry():194}:195}()
+#62 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): App\\Http\\Middleware\\SetGuardSession->handle()
+#63 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(137): Illuminate\\Pipeline\\Pipeline->{closure:{closure:Illuminate\\Pipeline\\Pipeline::carry():194}:195}()
+#64 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Foundation/Http/Kernel.php(175): Illuminate\\Pipeline\\Pipeline->then()
+#65 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Foundation/Http/Kernel.php(144): Illuminate\\Foundation\\Http\\Kernel->sendRequestThroughRouter()
+#66 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1220): Illuminate\\Foundation\\Http\\Kernel->handle()
+#67 /var/www/goshiplinker/public/index.php(17): Illuminate\\Foundation\\Application->handleRequest()
+#68 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php(23): require_once('...')
+#69 {main}
+"} 
+[2026-12-11 19:53:40] local.ERROR: Class "App\Models\rtoRecommendation" not found {"userId":2,"exception":"[object] (Error(code: 0): Class \"App\\Models\\rtoRecommendation\" not found at /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Database/Eloquent/Concerns/HasRelationships.php:1035)
+[stacktrace]
+#0 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Database/Eloquent/Concerns/HasRelationships.php(214): Illuminate\\Database\\Eloquent\\Model->newRelatedInstance()
+#1 /var/www/goshiplinker/app/Models/Order.php(232): Illuminate\\Database\\Eloquent\\Model->hasOne()
+#2 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Database/Eloquent/Builder.php(967): App\\Models\\Order->rtoRecommendation()
+#3 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Database/Eloquent/Relations/Relation.php(119): Illuminate\\Database\\Eloquent\\Builder->{closure:Illuminate\\Database\\Eloquent\\Builder::getRelation():965}()
+#4 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Database/Eloquent/Builder.php(965): Illuminate\\Database\\Eloquent\\Relations\\Relation::noConstraints()
+#5 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Database/Eloquent/Builder.php(939): Illuminate\\Database\\Eloquent\\Builder->getRelation()
+#6 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Database/Eloquent/Builder.php(919): Illuminate\\Database\\Eloquent\\Builder->eagerLoadRelation()
+#7 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Database/Eloquent/Builder.php(885): Illuminate\\Database\\Eloquent\\Builder->eagerLoadRelations()
+#8 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Database/Concerns/BuildsQueries.php(56): Illuminate\\Database\\Eloquent\\Builder->get()
+#9 /var/www/goshiplinker/vendor/maatwebsite/excel/src/Sheet.php(495): Illuminate\\Database\\Eloquent\\Builder->chunk()
+#10 /var/www/goshiplinker/vendor/maatwebsite/excel/src/Sheet.php(210): Maatwebsite\\Excel\\Sheet->fromQuery()
+#11 /var/www/goshiplinker/vendor/maatwebsite/excel/src/Writer.php(71): Maatwebsite\\Excel\\Sheet->export()
+#12 /var/www/goshiplinker/vendor/maatwebsite/excel/src/Excel.php(204): Maatwebsite\\Excel\\Writer->export()
+#13 /var/www/goshiplinker/vendor/maatwebsite/excel/src/Excel.php(91): Maatwebsite\\Excel\\Excel->export()
+#14 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Support/Facades/Facade.php(363): Maatwebsite\\Excel\\Excel->download()
+#15 /var/www/goshiplinker/app/Http/Controllers/Seller/OrderController.php(2846): Illuminate\\Support\\Facades\\Facade::__callStatic()
+#16 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Routing/ControllerDispatcher.php(46): App\\Http\\Controllers\\Seller\\OrderController->exportOrders()
+#17 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Routing/Route.php(265): Illuminate\\Routing\\ControllerDispatcher->dispatch()
+#18 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Routing/Route.php(211): Illuminate\\Routing\\Route->runController()
+#19 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Routing/Router.php(822): Illuminate\\Routing\\Route->run()
+#20 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(180): Illuminate\\Routing\\Router->{closure:Illuminate\\Routing\\Router::runRouteWithinStack():821}()
+#21 /var/www/goshiplinker/app/Http/Middleware/SellerAuthentication.php(24): Illuminate\\Pipeline\\Pipeline->{closure:Illuminate\\Pipeline\\Pipeline::prepareDestination():178}()
+#22 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): App\\Http\\Middleware\\SellerAuthentication->handle()
+#23 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Routing/Middleware/SubstituteBindings.php(50): Illuminate\\Pipeline\\Pipeline->{closure:{closure:Illuminate\\Pipeline\\Pipeline::carry():194}:195}()
+#24 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\\Routing\\Middleware\\SubstituteBindings->handle()
+#25 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/VerifyCsrfToken.php(87): Illuminate\\Pipeline\\Pipeline->{closure:{closure:Illuminate\\Pipeline\\Pipeline::carry():194}:195}()
+#26 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\\Foundation\\Http\\Middleware\\VerifyCsrfToken->handle()
+#27 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/View/Middleware/ShareErrorsFromSession.php(48): Illuminate\\Pipeline\\Pipeline->{closure:{closure:Illuminate\\Pipeline\\Pipeline::carry():194}:195}()
+#28 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\\View\\Middleware\\ShareErrorsFromSession->handle()
+#29 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Session/Middleware/StartSession.php(120): Illuminate\\Pipeline\\Pipeline->{closure:{closure:Illuminate\\Pipeline\\Pipeline::carry():194}:195}()
+#30 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Session/Middleware/StartSession.php(63): Illuminate\\Session\\Middleware\\StartSession->handleStatefulRequest()
+#31 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\\Session\\Middleware\\StartSession->handle()
+#32 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Cookie/Middleware/AddQueuedCookiesToResponse.php(36): Illuminate\\Pipeline\\Pipeline->{closure:{closure:Illuminate\\Pipeline\\Pipeline::carry():194}:195}()
+#33 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse->handle()
+#34 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Cookie/Middleware/EncryptCookies.php(74): Illuminate\\Pipeline\\Pipeline->{closure:{closure:Illuminate\\Pipeline\\Pipeline::carry():194}:195}()
+#35 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\\Cookie\\Middleware\\EncryptCookies->handle()
+#36 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(137): Illuminate\\Pipeline\\Pipeline->{closure:{closure:Illuminate\\Pipeline\\Pipeline::carry():194}:195}()
+#37 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Routing/Router.php(821): Illuminate\\Pipeline\\Pipeline->then()
+#38 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Routing/Router.php(800): Illuminate\\Routing\\Router->runRouteWithinStack()
+#39 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Routing/Router.php(764): Illuminate\\Routing\\Router->runRoute()
+#40 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Routing/Router.php(753): Illuminate\\Routing\\Router->dispatchToRoute()
+#41 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Foundation/Http/Kernel.php(200): Illuminate\\Routing\\Router->dispatch()
+#42 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(180): Illuminate\\Foundation\\Http\\Kernel->{closure:Illuminate\\Foundation\\Http\\Kernel::dispatchToRouter():197}()
+#43 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/TransformsRequest.php(21): Illuminate\\Pipeline\\Pipeline->{closure:Illuminate\\Pipeline\\Pipeline::prepareDestination():178}()
+#44 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/ConvertEmptyStringsToNull.php(31): Illuminate\\Foundation\\Http\\Middleware\\TransformsRequest->handle()
+#45 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\\Foundation\\Http\\Middleware\\ConvertEmptyStringsToNull->handle()
+#46 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/TransformsRequest.php(21): Illuminate\\Pipeline\\Pipeline->{closure:{closure:Illuminate\\Pipeline\\Pipeline::carry():194}:195}()
+#47 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/TrimStrings.php(51): Illuminate\\Foundation\\Http\\Middleware\\TransformsRequest->handle()
+#48 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\\Foundation\\Http\\Middleware\\TrimStrings->handle()
+#49 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Http/Middleware/ValidatePostSize.php(27): Illuminate\\Pipeline\\Pipeline->{closure:{closure:Illuminate\\Pipeline\\Pipeline::carry():194}:195}()
+#50 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\\Http\\Middleware\\ValidatePostSize->handle()
+#51 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/PreventRequestsDuringMaintenance.php(109): Illuminate\\Pipeline\\Pipeline->{closure:{closure:Illuminate\\Pipeline\\Pipeline::carry():194}:195}()
+#52 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\\Foundation\\Http\\Middleware\\PreventRequestsDuringMaintenance->handle()
+#53 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Http/Middleware/HandleCors.php(61): Illuminate\\Pipeline\\Pipeline->{closure:{closure:Illuminate\\Pipeline\\Pipeline::carry():194}:195}()
+#54 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\\Http\\Middleware\\HandleCors->handle()
+#55 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Http/Middleware/TrustProxies.php(58): Illuminate\\Pipeline\\Pipeline->{closure:{closure:Illuminate\\Pipeline\\Pipeline::carry():194}:195}()
+#56 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\\Http\\Middleware\\TrustProxies->handle()
+#57 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/InvokeDeferredCallbacks.php(22): Illuminate\\Pipeline\\Pipeline->{closure:{closure:Illuminate\\Pipeline\\Pipeline::carry():194}:195}()
+#58 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\\Foundation\\Http\\Middleware\\InvokeDeferredCallbacks->handle()
+#59 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Http/Middleware/ValidatePathEncoding.php(26): Illuminate\\Pipeline\\Pipeline->{closure:{closure:Illuminate\\Pipeline\\Pipeline::carry():194}:195}()
+#60 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\\Http\\Middleware\\ValidatePathEncoding->handle()
+#61 /var/www/goshiplinker/app/Http/Middleware/SetGuardSession.php(28): Illuminate\\Pipeline\\Pipeline->{closure:{closure:Illuminate\\Pipeline\\Pipeline::carry():194}:195}()
+#62 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): App\\Http\\Middleware\\SetGuardSession->handle()
+#63 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(137): Illuminate\\Pipeline\\Pipeline->{closure:{closure:Illuminate\\Pipeline\\Pipeline::carry():194}:195}()
+#64 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Foundation/Http/Kernel.php(175): Illuminate\\Pipeline\\Pipeline->then()
+#65 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Foundation/Http/Kernel.php(144): Illuminate\\Foundation\\Http\\Kernel->sendRequestThroughRouter()
+#66 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1220): Illuminate\\Foundation\\Http\\Kernel->handle()
+#67 /var/www/goshiplinker/public/index.php(17): Illuminate\\Foundation\\Application->handleRequest()
+#68 /var/www/goshiplinker/vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php(23): require_once('...')
+#69 {main}
+"} 

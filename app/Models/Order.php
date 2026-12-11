@@ -7,7 +7,7 @@ use App\Models\CourierSetting;
 use App\Models\TrackingHistory;
 use App\Models\Courier;
 use App\Models\OrderCourierResponse;
-use App\Models\rtoRecommendation;
+use App\Models\RtoRecommendation;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
