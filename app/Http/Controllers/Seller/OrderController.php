@@ -517,16 +517,18 @@ class OrderController extends Controller
                     'm.created_at as manifest_created_at',
                 ] : []
             ))
-            ->join('channel_settings as cs', function ($join) {
-                $join->on('cs.channel_id', '=', 'o.channel_id')
-                    ->on('cs.company_id', '=', 'o.company_id');
-            })
+            ->join('channel_settings as cs', 'cs.channel_id', '=', 'o.channel_id')
+            // ->join('channel_settings as cs', function ($join) {
+            //     $join->on('cs.channel_id', '=', 'o.channel_id')
+            //         ->on('cs.company_id', '=', 'o.company_id');
+            // })
             ->leftJoin('shipment_info as si', 'si.order_id', '=', 'o.id')
-            ->leftJoin('rto_recommendations as rr', 'rr.order_id', '=', 'o.id')                 
-            ->leftJoin('courier_settings as cos', function ($join) {
-                $join->on('cos.courier_id', '=', 'si.courier_id')
-                    ->on('cos.company_id', '=', 'o.company_id');
-            })
+            ->leftJoin('rto_recommendations as rr', 'rr.order_id', '=', 'o.id')   
+            ->leftJoin('courier_settings as cos', 'si.courier_id', '=', 'cos.courier_id')              
+            // ->leftJoin('courier_settings as cos', function ($join) {
+            //     $join->on('cos.courier_id', '=', 'si.courier_id')
+            //         ->on('cos.company_id', '=', 'o.company_id');
+            // })
             ->leftJoin('couriers as c', 'c.id', '=', 'si.courier_id');
 
         // Conditional join for "manifested" tab
