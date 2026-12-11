@@ -7,6 +7,7 @@ use App\Models\CourierSetting;
 use App\Models\TrackingHistory;
 use App\Models\Courier;
 use App\Models\OrderCourierResponse;
+use App\Models\rtoRecommendation;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -225,5 +226,12 @@ class Order extends Model
     public function weightDiscrepancies()
     {
         return $this->hasMany(WeightDiscrepancy::class, 'order_id');
+    }
+    public function rtoRecommendation()
+    {
+        return $this->hasOne(
+            RtoRecommendation::class,
+            'order_id'
+        );
     }
 }
