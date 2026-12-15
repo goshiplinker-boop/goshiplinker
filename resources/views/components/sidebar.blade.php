@@ -51,7 +51,7 @@
                     <div class="navbar-nav nav-compact">
                     </div>
                     <div id="navbarVerticalMenuPagesMenu">                       
-                        @if(Request::segment(1)=='seller')
+                        
                         <div class="nav-item">
                             <a class="nav-link @if(Request::segment(2) == 'orders') active @else collapsed @endif"
                                 href="{{ route(panelPrefix().'.order_list') }}" data-placement="left">
@@ -59,6 +59,7 @@
                                 <span class="nav-link-title">{{__('message.sidebar.orders')}}</span>
                             </a>
                         </div>
+                        @if(Request::segment(1)=='seller')
                         <!-- <div class="nav-item">
                             <a class="nav-link @if(Request::segment(2) == 'vas') active @else collapsed @endif"
                                 href="{{ route('rto_score') }}" data-placement="left">
