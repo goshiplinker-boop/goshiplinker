@@ -196,7 +196,6 @@ Route::group(['prefix' => 'seller', 'middleware' => ['isSeller']], function () {
         Route::post('/shipped', [OrderController::class, 'shippedOrders'])->name('shippedOrders');
         Route::post('/onhold', [OrderController::class, 'onholdOrders'])->name('onholdOrders');
         Route::post('orders/delete', [OrderController::class, 'deleteOrders'])->name('deleteOrders');
-        Route::match(['get', 'post'], '/', [OrderController::class, 'index'])->name('order_list');
 
         Route::get('/create', [OrderController::class, 'create'])->name('order_create');
         Route::post('/add', [OrderController::class, 'addOrder'])->name('order_add');
@@ -205,7 +204,6 @@ Route::group(['prefix' => 'seller', 'middleware' => ['isSeller']], function () {
         Route::patch('/orders/{orderId}/tags', [OrderController::class, 'updateTags'])->name('orders.tags.update');
         Route::post('/orders/bulk_packages', [OrderController::class, 'bulkStorePackages'])->name('bulk_packages_store');
         Route::put('/{order}', [OrderController::class, 'updateOrder'])->name('orders.update');
-        Route::get('/{id}/view', [OrderController::class, 'view'])->name('order_view');
         Route::post('/store', [OrderController::class, 'store'])->name('order_store');
         Route::patch('/update/{id}', [OrderController::class, 'update'])->name('order_update');
         Route::get('/invoice/buyer', [OrderController::class, 'buyer_invoice'])->name('order_invoice');
@@ -224,9 +222,6 @@ Route::group(['prefix' => 'seller', 'middleware' => ['isSeller']], function () {
 
         Route::get('/{order}/packages-json', [OrderController::class, 'getPackagesJson'])->name('orders.packages.json');
         Route::post('/{order}/packages', [OrderController::class, 'storePackages'])->name('orders.packages.store');
-
-        Route::post('/filter', [OrderController::class, 'filter'])->name('orders.filter');
-        Route::post('/export-orders', [OrderController::class, 'exportOrders'])->name('export.orders');
 
         Route::get('/add/bulk', [OrderController::class, 'addOrders'])->name('add_orders');
         Route::post('/import-csv', [OrderController::class, 'import'])->name('import.csv');
@@ -391,6 +386,14 @@ Route::group(['prefix' => 'seller', 'middleware' => ['isSeller']], function () {
 
 });
 Route::group(['prefix' => 'seller' ,'as' => 'seller.','middleware'=>['isSeller']],function(){
+    Route::prefix('orders')->group(function () {      
+        Route::match(['get', 'post'], '/', [OrderController::class, 'index'])->name('order_list');       
+        Route::get('/{id}/view', [OrderController::class, 'view'])->name('order_view');   
+        Route::post('/filter', [OrderController::class, 'filter'])->name('orders.filter');
+        Route::post('/export-orders', [OrderController::class, 'exportOrders'])->name('export.orders');
+     
+
+    });
     Route::get('/couriers/pincode_master/export', [PincodeMasterController::class, 'masterPincodeExport'])->name('masterPincodeExport');
     Route::get('/shipping/rate_calculator', [ShippingRateCalculaterController::class, 'showRateCalculator'])->name('shipping.rate_calculator');
     Route::post('/shipping/rate_comparison', [ShippingRateCalculaterController::class, 'compareCouriers'])->name('shipping.rate_comparison');

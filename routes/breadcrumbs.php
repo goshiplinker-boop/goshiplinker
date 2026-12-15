@@ -14,13 +14,13 @@ if (!Breadcrumbs::exists('home')) {
 // Orders
 if (!Breadcrumbs::exists('order_list')) {
     Breadcrumbs::for('order_list', function (BreadcrumbTrail $trail) { // Home > Orders
-        $trail->push('Orders', route('order_list'));
+        $trail->push('Orders', route(panelPrefix().'.order_list'));
     });
 }
 if (!Breadcrumbs::exists('order_view')) {
     Breadcrumbs::for('order_view', function (BreadcrumbTrail $trail,$edit) {
         $trail->parent('order_list');
-        $trail->push('View', route('order_view',$edit->id));
+        $trail->push('View', route(panelPrefix().'.order_view',$edit->id));
     });
 }
 //Orderedit

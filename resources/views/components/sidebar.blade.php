@@ -54,7 +54,7 @@
                         @if(Request::segment(1)=='seller')
                         <div class="nav-item">
                             <a class="nav-link @if(Request::segment(2) == 'orders') active @else collapsed @endif"
-                                href="{{ route('order_list') }}" data-placement="left">
+                                href="{{ route(panelPrefix().'.order_list') }}" data-placement="left">
                                 <i class="bi-basket nav-icon"></i>
                                 <span class="nav-link-title">{{__('message.sidebar.orders')}}</span>
                             </a>

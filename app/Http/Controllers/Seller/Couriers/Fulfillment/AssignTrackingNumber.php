@@ -25,8 +25,7 @@ class AssignTrackingNumber extends Controller
         $action = $request->print_response??""; 
         if(empty($order_ids)){
             session()->flash('error','Please select orders to assign tracking number.');
-            return;
-			//return  redirect()->route('order_list')->with('error','Please select orders to assign tracking number.');			
+            return;		
 		}
         // $courier_settings = CourierSetting::where('company_id', $company_id)
         // ->where('courier_id', $courier_id)
@@ -56,7 +55,6 @@ class AssignTrackingNumber extends Controller
         if(empty($orderids)){
             session()->flash('error','order not found for assigning tracking no');
             return;
-            //return  redirect()->route('order_list')->with('error','order not found for assigning tracking no');
         }
         //Log::info($orderids);	
         $pickup_address = DB::table('pickup_locations')
@@ -70,7 +68,7 @@ class AssignTrackingNumber extends Controller
         if(empty($pickup_address)){
             session()->flash('error', 'pickup_address does not exist');
             return;
-            //return  redirect()->route('order_list')->with('error','pickup_address does not exist');
+           
         }
         if($return_pickup_location_id != $pickup_location_id){
             $return_address = DB::table('pickup_locations')
@@ -83,7 +81,7 @@ class AssignTrackingNumber extends Controller
             if(empty($return_address)){
                 session()->flash('error','return_address does not exist');
                 return;
-                //return  redirect()->route('order_list')->with('error','return_address does not exist');
+                
             }
         }else{
             $return_address = $pickup_address;
@@ -116,7 +114,6 @@ class AssignTrackingNumber extends Controller
            session()->flash('success', 'Tracking number assigned successfully!');
         }
         return;
-        //return  redirect()->route('order_list')->with($json);
     }
     public function unassign(Request $request)
     {

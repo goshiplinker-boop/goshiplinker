@@ -86,7 +86,7 @@
                                 <tr>
                                     {{-- Discrepancy details --}}
                                     <td>                                       
-                                        <strong>Order Id:</strong> <a href="{{ route('order_view',$discrepancy->order->id) }}" target="__blank">{{ $discrepancy->order->vendor_order_number ?? '-' }}</a><br>
+                                        <strong>Order Id:</strong> <a href="{{ route(panelPrefix().'.order_view',$discrepancy->order->id) }}" target="__blank">{{ $discrepancy->order->vendor_order_number ?? '-' }}</a><br>
                                         <strong>AWB:</strong> {{ $discrepancy->tracking_number ?? '-' }}<br>
                                         <strong>Courier:</strong> {{ $discrepancy->shipment->courier->name ?? '-' }}<br>
                                         <small class="text-muted">

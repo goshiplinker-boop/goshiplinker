@@ -143,7 +143,7 @@ class OpencartOrderSyncController extends Controller
             $responseMessages['opencart_success'] = implode('; ', $success);
         }
 
-        return redirect()->route('order_list')->with($responseMessages);
+        return redirect()->route(panelPrefix().'.order_list')->with($responseMessages);
     }
 
     private function mapOrderDetails($order, $channelId, $paymentCode)

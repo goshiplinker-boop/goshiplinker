@@ -124,7 +124,7 @@ class WixOrderSyncController extends Controller
             $responseMessages['wix_success'] = implode('; ', $successMessages);
         }
 
-        return redirect()->route('order_list')->with($responseMessages);
+        return redirect()->route(panelPrefix().'.order_list')->with($responseMessages);
     }
 
     private function syncOrdersForSetting($wixOrders, $setting, &$orderCount, &$alreadyImported,&$updatedOrders, &$unmappedPaymentCount, $companyId)
