@@ -23,7 +23,7 @@ class OrderSyncController extends Controller
 
             // Web request: session() exists
             if (app()->runningInConsole() === false && session()->has('company_id')) {
-                return redirect()->route('order_list')->with([
+                return redirect()->route(panelPrefix().'.order_list')->with([
                     'success' => implode("<br>", $responseMessages['success']),
                     'error'   => implode("<br>", $responseMessages['error']),
                 ]);
@@ -34,7 +34,7 @@ class OrderSyncController extends Controller
 
         } catch (\Exception $e) {
             if (app()->runningInConsole() === false && session()->has('company_id')) {
-                return redirect()->route('order_list')->with('error', $e->getMessage());
+                return redirect()->route(panelPrefix().'.order_list')->with('error', $e->getMessage());
             }
 
             return ['error' => [$e->getMessage()], 'success' => []];

@@ -75,7 +75,7 @@
 
                                         
                                         <tr>
-                                            <td><a href="{{ route('order_view', $history->order_id) }}">{{ $history->order->vendor_order_number }}</a></td>
+                                            <td><a href="{{ route(panelPrefix().'.order_view', $history->order_id) }}">{{ $history->order->vendor_order_number }}</a></td>
                                              <td><a href="{{route(panelPrefix().'.wallet_history') }}?reference_id={{$history->id}}">{{ $history->id }}</a></td>
                                             <td>
                                             {{ ucwords($allStatuses[$templateName] ?? $templateName) }}

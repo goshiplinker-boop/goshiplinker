@@ -83,7 +83,7 @@ class WoocommerceOrderSyncController extends Controller
         if($success){
             $responseMessages['woocommerce_success'] =implode('; ', $success);
         }
-        return redirect()->route('order_list')->with($responseMessages);
+        return redirect()->route(panelPrefix().'.order_list')->with($responseMessages);
     }
 
     private function syncOrdersForSetting($orders, $setting, &$orderCount, &$alreadyImported,&$updatedOrders, &$unmappedPaymentCount, $companyId)

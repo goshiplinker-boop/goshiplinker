@@ -5,15 +5,18 @@
         <div class="d-flex mt-2">
             <div class="dropdowm">
                 <a class="text-body" href="javascript:;" id="moreOptionsDropdown" data-bs-toggle="dropdown" aria-expanded="false">More options <i class="bi-chevron-down"></i></a>
+                @if(!$isAdmin)
                 <div class="dropdown-menu mt-1" aria-labelledby="moreOptionsDropdown" style="">
                     <a class="dropdown-item" href="{{ route('unfulfilled_orders') }}"><i class="bi-folder-plus dropdown-item-icon"></i> {{__('message.sidebar.unfullfill')}}</a>
                 </div>
+                @endif
             </div>
         </div>
     </x-slot>
     <x-slot name="headerbuttons">
         <div class="col-sm-auto">
             <button type="button" class="btn btn-light btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-plus"></i> {{__('message.orders.add_orders')}}</button>
+            @if(!$isAdmin)
             <ul class="dropdown-menu">
                 @if($exist_custom_channel==1)
                 <li><a class="dropdown-item" href="{{ route('order_create') }}"><i class="bi bi-plus"></i> {{ __('message.orders.add') }}</a></li>
@@ -23,6 +26,7 @@
                 <li><a class="dropdown-item" id="createOrderBtn"><i class="bi bi-plus"></i> {{__('message.orders.test_orders')}}</a></li>
                 @endif
             </ul>
+            @endif
             <a class="btn btn-primary btn-sm" id="syncOrders" href="{{ route('syncOrders', ['companyId' => $company_id, 'syncType' => 'manual','days' => 2,'vendor_order_id'=>0]) }}"><i class="bi bi-arrow-repeat"></i> {{__('message.orders.sync')}}</a>
         </div>
     </x-slot>
@@ -89,13 +93,13 @@
         <ul class="nav nav-segment">
             <li class="nav-item">
                 <a class="nav-link {{ $tab === 'new' ? 'active' : '' }}"
-                    href="{{ route('order_list', ['tab' => 'new','limit'=>$page_size]) }}">
+                    href="{{ route(panelPrefix().'.order_list', ['tab' => 'new','limit'=>$page_size]) }}">
                     New <span class="badge bg-secondary rounded-pill">{{ $counts['new'] ?? '0' }}</span>
                 </a>
             </li>
             <li class="nav-item">
                 <a class="nav-link {{ $tab === 'readytoship' ? 'active' : '' }}"
-                    href="{{ route('order_list', ['tab' => 'readytoship','limit'=>$page_size]) }}">
+                    href="{{ route(panelPrefix().'.order_list', ['tab' => 'readytoship','limit'=>$page_size]) }}">
                     Ready to Ship <span class="badge bg-secondary rounded-pill">{{ $counts['readytoship'] ?? '0' }}</span>
                 </a>
             </li>
@@ -103,37 +107,37 @@
                 <a class="nav-link {{ $tab === 'manifested' ? 'active' : '' }}"
                     id="manifests-tab"
                     role="button"
-                    href="{{ route('order_list', ['tab' => 'manifested','limit'=>$page_size]) }}">
+                    href="{{ route(panelPrefix().'.order_list', ['tab' => 'manifested','limit'=>$page_size]) }}">
                     Manifested <span class="badge bg-secondary rounded-pill">{{ $counts['manifested'] ?? '0' }}</span>
                 </a>
             </li>
             <!-- <li class="nav-item">
                 <a class="nav-link {{ $tab === 'shipped' ? 'active' : '' }}"
-                    href="{{ route('order_list', ['tab' => 'shipped','limit'=>$page_size]) }}">
+                    href="{{ route(panelPrefix().'.order_list', ['tab' => 'shipped','limit'=>$page_size]) }}">
                     Shipped <span class="badge bg-secondary rounded-pill">{{ $counts['shipped'] ?? '0' }}</span>
                 </a>
             </li> -->
             <li class="nav-item">
                 <a class="nav-link {{ $tab === 'int' ? 'active' : '' }}"
-                    href="{{ route('order_list', ['tab' => 'int','limit'=>$page_size]) }}">
+                    href="{{ route(panelPrefix().'.order_list', ['tab' => 'int','limit'=>$page_size]) }}">
                     In-Transit <span class="badge bg-secondary rounded-pill">{{ $counts['int'] ?? '0' }}</span>
                 </a>
             </li>
              <li class="nav-item">
                 <a class="nav-link {{ $tab === 'ofd' ? 'active' : '' }}"
-                    href="{{ route('order_list', ['tab' => 'ofd','limit'=>$page_size]) }}">
+                    href="{{ route(panelPrefix().'.order_list', ['tab' => 'ofd','limit'=>$page_size]) }}">
                     Out for Delivery <span class="badge bg-secondary rounded-pill">{{ $counts['ofd'] ?? '0' }}</span>
                 </a>
             </li>
             <li class="nav-item">
                 <a class="nav-link {{ $tab === 'del' ? 'active' : '' }}"
-                    href="{{ route('order_list', ['tab' => 'del','limit'=>$page_size]) }}">
+                    href="{{ route(panelPrefix().'.order_list', ['tab' => 'del','limit'=>$page_size]) }}">
                     Delivered <span class="badge bg-secondary rounded-pill">{{ $counts['del'] ?? '0' }}</span>
                 </a>
             </li>           
             <li class="nav-item">
                 <a class="nav-link {{ $tab === 'all' ? 'active' : '' }}"
-                    href="{{ route('order_list', ['tab' => 'all','limit'=>$page_size]) }}">
+                    href="{{ route(panelPrefix().'.order_list', ['tab' => 'all','limit'=>$page_size]) }}">
                     ALL <span class="badge bg-secondary rounded-pill">{{ $counts['all'] ?? '0' }}</span>
                 </a>
             </li>
@@ -160,7 +164,7 @@
                                 @endif
                             </button>
                             @if(!empty($order_filters))
-                                <a href="{{ route('order_list', ['tab'=>$tab,'clear_filters' => 1]) }}" class="btn btn-danger btn-sm ms-2">Clear Filters</a>
+                                <a href="{{ route(panelPrefix().'.order_list', ['tab'=>$tab,'clear_filters' => 1]) }}" class="btn btn-danger btn-sm ms-2">Clear Filters</a>
                             @endif
                           
                             <!-- Product Filter Modal -->
@@ -170,11 +174,30 @@
                                     <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
                                 </div>
                                 <div class="offcanvas-body">
-                                    <form class="needs-validation" action="{{route('order_list')}}" id="fiter-form" method="POST" enctype="multipart/form-data" novalidate>
+                                    <form class="needs-validation" action="{{route(panelPrefix().'.order_list')}}" id="fiter-form" method="POST" enctype="multipart/form-data" novalidate>
                                         @csrf
                                         <div class="row">
                                             <input type="hidden" name="limit" value="{{$page_size}}" >
                                             <input type="hidden" name="tab" value="{{$tab}}" >
+                                            @if($isAdmin)
+                                            <div class="col-sm-12 mb-3">
+                                                    <label for="channel_title" class="form-label">Seller</label>
+                                                    <div class="tom-select-custom tom-select-custom-with-tags">
+                                                        <select class="js-select form-select" name="seller_id" autocomplete="off"
+                                                                data-hs-tom-select-options='{
+                                                                "placeholder": "Select Seller",
+                                                                "hideSearch": true
+                                                                }'>
+                                                            <option value=""></option>
+                                                            @if($companies->isNotEmpty())
+                                                                @foreach($companies as $company)
+                                                                <option value="{{$company->id}}" @if(isset($filters['seller_id']) && $filters['seller_id'] == $company->id) selected @endif>{{$company->legal_registered_name?:$company->brand_name}}</option>
+                                                                @endforeach
+                                                            @endif
+                                                        </select>
+                                                    </div>
+                                            </div>
+                                            @endif
                                             <div class="col-sm-12 mb-3">
                                                 <label for="date_type" class="form-label">Select Date Type</label>
                                                 <div class="tom-select-custom tom-select-custom-with-tags">
@@ -519,62 +542,64 @@
                             </button>
                             @endif
                             <meta name="csrf-token" content="{{ csrf_token() }}">
-                            @if($tab !='int' && $tab !='ofd' && $tab !='shipped' && $tab !='del')
-                            <div class="dropdown">
-                                <button type="button" class="btn btn-white btn-sm dropdown-toggle w-100"
-                                    id="usersExportDropdown" data-bs-toggle="dropdown" aria-expanded="false">
-                                    <i class="bi bi-border-all me-2"></i> Bulk Actions
-                                </button>
-                                <div class="dropdown-menu dropdown-menu-sm-end" aria-labelledby="usersExportDropdown">
-                                    <span class="dropdown-header">Options</span>
-                                    @if($tab=='new')
-                                        <a class="dropdown-item" href="javascript:;" data-bs-toggle="offcanvas" data-bs-target="#BulkShipOrders" aria-controls="BulkShipOrders"><i class="bi bi-truck"></i> Ship Orders</a>
-                                        <a class="dropdown-item whatsapp_address_confirmation" id="whatsapp_address_confirmation"><i class="bi bi-whatsapp text-success"></i> Confirm Address</a>
-                                        <a class="dropdown-item" id="update_weights_dimensions"  data-order-id="" data-packages-save-url="{{ route('bulk_packages_store') }}"><i class="bi bi-truck"></i> Update Weight & Dimensions</a>
-                                    @endif
-                                    @if($tab && $tab=='readytoship')
-                                        <a class="dropdown-item" id="bulk_manifest_create" href="javascript:;"><i class="bi bi-truck"></i> Create Manifest</a>
-                                    @endif
-                                    @if($tab && ($tab=='readytoship' || $tab=='all'))
-                                        <a class="dropdown-item" id="bulk_unassign_orders" href="javascript:;"><i class="bi bi-truck"></i> Cancel Shipment</a>
-                                        @if (in_array(request()->ip(), $allowedIps) || $ip == 1 || $forceCancel)
-                                        <a class="dropdown-item" id="bulk_force_unassign_orders" href="javascript:;"><i class="bi bi-truck"></i> Force Cancel Shipment</a>
+                            @if(!$isAdmin)
+                                @if($tab !='int' && $tab !='ofd' && $tab !='shipped' && $tab !='del')
+                                <div class="dropdown">
+                                    <button type="button" class="btn btn-white btn-sm dropdown-toggle w-100"
+                                        id="usersExportDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                                        <i class="bi bi-border-all me-2"></i> Bulk Actions
+                                    </button>
+                                    <div class="dropdown-menu dropdown-menu-sm-end" aria-labelledby="usersExportDropdown">
+                                        <span class="dropdown-header">Options</span>
+                                        @if($tab=='new')
+                                            <a class="dropdown-item" href="javascript:;" data-bs-toggle="offcanvas" data-bs-target="#BulkShipOrders" aria-controls="BulkShipOrders"><i class="bi bi-truck"></i> Ship Orders</a>
+                                            <a class="dropdown-item whatsapp_address_confirmation" id="whatsapp_address_confirmation"><i class="bi bi-whatsapp text-success"></i> Confirm Address</a>
+                                            <a class="dropdown-item" id="update_weights_dimensions"  data-order-id="" data-packages-save-url="{{ route('bulk_packages_store') }}"><i class="bi bi-truck"></i> Update Weight & Dimensions</a>
                                         @endif
-                                    @endif
-                                    @if($tab=='new')
-                                        <a class="dropdown-item" id="archiveOrders" href="javascript:;"><i class="bi bi-archive"></i> Archive Orders</a>
-                                        <a class="dropdown-item" id="cancelOrders" href="javascript:;"><i class="bi bi-x-circle"></i> Cancel Orders</a>
-                                        <a class="dropdown-item" id="onholdOrders" href="javascript:;"><i class="bi bi-x-circle"></i> Hold Orders</a>
-                                        @if (in_array(request()->ip(), $allowedIps) || $ip == 1)
-                                        <a class="dropdown-item" id="deleteOrders" href="javascript:;"><i class="bi bi-trash3"></i> Delete Orders</a>
+                                        @if($tab && $tab=='readytoship')
+                                            <a class="dropdown-item" id="bulk_manifest_create" href="javascript:;"><i class="bi bi-truck"></i> Create Manifest</a>
                                         @endif
-                                    @endif
-                                    @if($tab && $tab=='manifested')
-                                        <a class="dropdown-item" id="shippedOrders" href="javascript:;"><i class="bi bi-cart"></i> Mark Status as Shipped</a>   
-                                    @endif
-                                    @if($tab == 'del')
-                                        <!-- <a class="dropdown-item" id="completedOrders" href="javascript:;">
-                                        <i class="bi bi-check-circle"></i> Mark as Completed</a> -->
-                                    @endif
-                                    @if($tab != 'del')
-                                        <div class="dropdown-divider"></div>
-                                        <span class="dropdown-header">Download options</span>
-                                    @endif
-                                    @if($tab && $tab=='manifested')
-                                        <a class="dropdown-item" id="viewManifest" href="javascript:;"><img class="avatar avatar-xss avatar-4x3 me-2" src="{{ asset(env('PUBLIC_ASSETS') . '/svg/brands/pdf-icon.svg') }}" alt="Image Description">Downlaod Manifest</a>
-                                    @else
-                                    @endif
-                                    @if($tab != 'del' && $tab !='manifested')
-                                    <a class="dropdown-item" id="downloadInvoice" href="javascript:;"><img class="avatar avatar-xss avatar-4x3 me-2" src="{{ asset(env('PUBLIC_ASSETS') . '/svg/brands/pdf-icon.svg') }}" alt="Image Description">Download Invoice</a>
-                                    @endif
-                                    @if($tab && ($tab=='readytoship' ||  $tab=='all'))
-                                        <a class="dropdown-item" id="downloadShippingLabel" href="javascript:;"><img class="avatar avatar-xss avatar-4x3 me-2" src="{{ asset(env('PUBLIC_ASSETS') . '/svg/brands/pdf-icon.svg') }}" alt="Image Description">Download Shipping Label</a>
-                                    @endif
-                                    @if($tab && $tab=='readytoship')
-                                        <a class="dropdown-item" id="downloadCombinedPdf" href="javascript:;"><img class="avatar avatar-xss avatar-4x3 me-2"src="{{ asset(env('PUBLIC_ASSETS') . '/svg/brands/pdf-icon.svg') }}" alt="Image Description">Both Invoice & Shipping Label</a>
-                                    @endif
+                                        @if($tab && ($tab=='readytoship' || $tab=='all'))
+                                            <a class="dropdown-item" id="bulk_unassign_orders" href="javascript:;"><i class="bi bi-truck"></i> Cancel Shipment</a>
+                                            @if (in_array(request()->ip(), $allowedIps) || $ip == 1 || $forceCancel)
+                                            <a class="dropdown-item" id="bulk_force_unassign_orders" href="javascript:;"><i class="bi bi-truck"></i> Force Cancel Shipment</a>
+                                            @endif
+                                        @endif
+                                        @if($tab=='new')
+                                            <a class="dropdown-item" id="archiveOrders" href="javascript:;"><i class="bi bi-archive"></i> Archive Orders</a>
+                                            <a class="dropdown-item" id="cancelOrders" href="javascript:;"><i class="bi bi-x-circle"></i> Cancel Orders</a>
+                                            <a class="dropdown-item" id="onholdOrders" href="javascript:;"><i class="bi bi-x-circle"></i> Hold Orders</a>
+                                            @if (in_array(request()->ip(), $allowedIps) || $ip == 1)
+                                            <a class="dropdown-item" id="deleteOrders" href="javascript:;"><i class="bi bi-trash3"></i> Delete Orders</a>
+                                            @endif
+                                        @endif
+                                        @if($tab && $tab=='manifested')
+                                            <a class="dropdown-item" id="shippedOrders" href="javascript:;"><i class="bi bi-cart"></i> Mark Status as Shipped</a>   
+                                        @endif
+                                        @if($tab == 'del')
+                                            <!-- <a class="dropdown-item" id="completedOrders" href="javascript:;">
+                                            <i class="bi bi-check-circle"></i> Mark as Completed</a> -->
+                                        @endif
+                                        @if($tab != 'del')
+                                            <div class="dropdown-divider"></div>
+                                            <span class="dropdown-header">Download options</span>
+                                        @endif
+                                        @if($tab && $tab=='manifested')
+                                            <a class="dropdown-item" id="viewManifest" href="javascript:;"><img class="avatar avatar-xss avatar-4x3 me-2" src="{{ asset(env('PUBLIC_ASSETS') . '/svg/brands/pdf-icon.svg') }}" alt="Image Description">Downlaod Manifest</a>
+                                        @else
+                                        @endif
+                                        @if($tab != 'del' && $tab !='manifested')
+                                        <a class="dropdown-item" id="downloadInvoice" href="javascript:;"><img class="avatar avatar-xss avatar-4x3 me-2" src="{{ asset(env('PUBLIC_ASSETS') . '/svg/brands/pdf-icon.svg') }}" alt="Image Description">Download Invoice</a>
+                                        @endif
+                                        @if($tab && ($tab=='readytoship' ||  $tab=='all'))
+                                            <a class="dropdown-item" id="downloadShippingLabel" href="javascript:;"><img class="avatar avatar-xss avatar-4x3 me-2" src="{{ asset(env('PUBLIC_ASSETS') . '/svg/brands/pdf-icon.svg') }}" alt="Image Description">Download Shipping Label</a>
+                                        @endif
+                                        @if($tab && $tab=='readytoship')
+                                            <a class="dropdown-item" id="downloadCombinedPdf" href="javascript:;"><img class="avatar avatar-xss avatar-4x3 me-2"src="{{ asset(env('PUBLIC_ASSETS') . '/svg/brands/pdf-icon.svg') }}" alt="Image Description">Both Invoice & Shipping Label</a>
+                                        @endif
+                                    </div>
                                 </div>
-                            </div>
+                                @endif
                             @endif
                             <!-- End Dropdown -->                            
                         </div>
@@ -771,7 +796,7 @@
                                     </td>
                                     <td class="table-column-ps-0">
                                         <div class="d-inline-flex gap-1 order-id-wrapper align-items-center">
-                                            <a href="{{ route('order_view', $order->id) }}"
+                                            <a href="{{ route(panelPrefix().'.order_view', $order->id) }}"
                                             id="{{ $order->vendor_order_number }}"
                                             class="order-id">
                                                 {{ $order->vendor_order_number }}
@@ -818,7 +843,7 @@
                                             @endif
                                            
                                         @endif
-                                        @if ($tab && $tab=='new')
+                                        @if (!$isAdmin && $tab && $tab=='new')
                                         <button type="button" class="btn btn-sm btn-link p-0 edit-order-tags" title="Add or update tags" aria-label="Add or update tags" data-order-number="{{ $order->vendor_order_number }}" data-tags="{{ json_encode($tags) }}" data-update-url="{{ route('orders.tags.update', ['orderId' => $order->id]) }}" data-bs-toggle="modal" data-bs-target="#orderTagsModal"><i class="bi bi-tags"></i></button>
                                         @endif
                                         <br>
@@ -961,7 +986,7 @@
                                         {{$order->package_height}} (cm)<br>
                                         Vol wt: {{ round(($order->package_length * $order->package_breadth * $order->package_height) / 5000,2) }} Kg</br>
                                         Packages: {{ $order->package_count }}
-                                        @if ($tab && $tab=='new')
+                                        @if (!$isAdmin && $tab && $tab=='new')
                                            <a href="javascript:void(0);" 
                                                 class="update-packages-btn" 
                                                 data-order-id="{{ $order->id }}" 
@@ -1090,8 +1115,9 @@
                                 @else
                                     <td>
                                         <div class="btn-group" role="group">
-                                            <a class="btn btn-white btn-sm" href="{{ route('order_view', $order->id) }}"><i class="bi-eye"></i></a>
+                                            <a class="btn btn-white btn-sm" href="{{ route(panelPrefix().'.order_view', $order->id) }}"><i class="bi-eye"></i></a>
                                             <!-- Button Group -->
+                                             @if(!$isAdmin)
                                             <div class="btn-group">
                                                 <button type="button" class="btn btn-white btn-icon btn-sm dropdown-toggle dropdown-toggle-empty cal_shiping" id="ordersExportDropdown1" data-bs-toggle="dropdown" aria-expanded="false"></button>
                                                 <div class="dropdown-menu dropdown-menu-end mt-1" aria-labelledby="ordersExportDropdown1">
@@ -1131,6 +1157,7 @@
                                                     @endif
                                                 </div>
                                             </div>
+                                            @endif
                                         </div>
                                     </td>
                                 @endif
@@ -1499,7 +1526,7 @@ function shipOrder(payload) {
         manifest_delete:"{{route('manifest.delete')}}",
         delete_manifest_order:"{{ route('delete_manifest_order') }}",
         manifest_orders:"{{ route('manifest_orders') }}",
-        export_orders:"{{ route('export.orders') }}",  
+        export_orders:"{{ route(panelPrefix().'.export.orders') }}",  
         pickup_create: "{{ route('pickup_create') }}", 
         create_order: "{{ route('createOrder') }}", 
         unassign_order: "{{ route('unassign_order') }}",

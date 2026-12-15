@@ -132,7 +132,7 @@ class ShopifyOrderSyncController extends Controller
         if($success){
             $responseMessages['shopify_success'] =implode('</br> ', $success);
         }
-        return redirect()->route('order_list')->with($responseMessages);
+        return redirect()->route(panelPrefix().'.order_list')->with($responseMessages);
     }
     private function syncOrdersForSetting($shopifyOrders, $setting, &$orderCount, &$alreadyImported,&$updatedOrders, &$unmappedPaymentCount, $companyId,&$unmappedCourierCount,$location_id,$syncType)
     {

@@ -467,7 +467,7 @@
                                     </td>
                                     <td class="table-column-ps-0">
                                         <div class="d-inline-flex gap-1 order-id-wrapper align-items-center">
-                                            <a href="{{ route('order_view', $order->id) }}"
+                                            <a href="{{ route(panelPrefix().'.order_view', $order->id) }}"
                                             id="{{ $order->vendor_order_number }}"
                                             class="order-id">
                                                 {{ $order->vendor_order_number }}
@@ -1060,7 +1060,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
 <script>
     const routes = {
-        export_orders:"{{ route('export.orders') }}",
+        export_orders:"{{ route(panelPrefix().'.export.orders') }}",
         whatsapp_address_confirmation: "{{ route('whatsapp_address_confirmation')}}"
     };
     const total_orders = {{ $counts[$tab] ?? 0 }};

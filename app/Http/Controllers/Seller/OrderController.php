@@ -58,7 +58,14 @@ class OrderController extends Controller
 {
     public function index(Request $request)
     {
+        
+        $roleId = (int) session('role_id');
+        $isAdmin = ($roleId === 1);
         $companyId = session("company_id");
+
+        // Seller can see only own company.
+        $selectedCompanyId = $isAdmin? $request->input('seller_id'): $companyId;
+       // return $selectedCompanyId;
         $limit = $request->input('limit', default_pagination_limit());        
        // return $request->all();
         if ($limit <= 0 || $limit > 500) {
@@ -67,7 +74,7 @@ class OrderController extends Controller
         if ($request->has('clear_filters') && $request->get('clear_filters') == 1) {
             $tab = $request->tab ?? "new";
             session()->forget('order_filters_'.$companyId);
-            return redirect()->route('order_list', ['tab' => $tab,'limit' => $limit]);
+            return redirect()->route(panelPrefix().'.order_list', ['tab' => $tab,'limit' => $limit]);
         }      
         // Persist filters in session for POST requests
         if ($request->isMethod('post')) {
@@ -85,7 +92,7 @@ class OrderController extends Controller
             if($is_filter==0){
                 session()->forget('order_filters_'.$companyId);
             }
-            return redirect()->route('order_list', ['tab' => $tab,'limit' => $limit]); // Pass query params correctly
+            return redirect()->route(panelPrefix().'.order_list', ['tab' => $tab,'limit' => $limit]); // Pass query params correctly
         }
         // Retrieve filters from session or request
         $filters = session('order_filters_'.$companyId, $request->all());
@@ -103,24 +110,51 @@ class OrderController extends Controller
         }
     
         // Query filters based on tab selection
-        $queryFilters = ['o.company_id' => $companyId] + $this->getTabFilters($tab);
        
 
-        $ordersQuery = $this->getOrdersQuery($queryFilters, $tab, $filters);
+
+        $queryFilters = [];
+
+        if ($selectedCompanyId !== null && $selectedCompanyId !== '') {
+            $queryFilters['o.company_id'] = $selectedCompanyId;
+        }
+
+        $queryFilters = array_merge(
+            $queryFilters,
+            $this->getTabFilters($tab)
+        );
+
+        $ordersQuery = $this->getOrdersQuery(
+            $queryFilters,
+            $tab,
+            $filters
+        );
+
+        $orders = $ordersQuery->paginate($limit)->appends($request->query());
+
+        $counts = $this->getOrderCounts(
+            $selectedCompanyId,
+            $filters,
+            $tab
+        );
+        // $queryFilters = ['o.company_id' => $companyId] + $this->getTabFilters($tab);
        
 
-        $orders = $ordersQuery
-            ->paginate($limit)
-            ->appends(['limit' => $limit])
-            ->appends($request->except('page'));  
+        // $ordersQuery = $this->getOrdersQuery($queryFilters, $tab, $filters);
        
-        // Fetch order counts
-        $counts = $this->getOrderCounts($companyId, $filters,$tab);        
+
+        // $orders = $ordersQuery
+        //     ->paginate($limit)
+        //     ->appends(['limit' => $limit])
+        //     ->appends($request->except('page'));  
+       
+        // // Fetch order counts
+        // $counts = $this->getOrderCounts($companyId, $filters,$tab);        
         $aggrigation_couriers = config('app.aggrigation_couriers');
         $agg_couriers = DB::table('order_courier_responses as ocr')
             ->select('ocr.courier_code', 'ocr.courier_name')
             ->join('orders as ao', 'ao.id', '=', 'ocr.order_id')
-            ->where('ao.company_id', $companyId)
+            ->where('ao.company_id', $selectedCompanyId)
             ->whereIn("ocr.courier_code", $aggrigation_couriers)
             ->whereNotNull('ocr.courier_name')
             ->distinct()
@@ -130,20 +164,25 @@ class OrderController extends Controller
             ->groupBy('courier_code');
 
         // Fetch supporting data
-        $pickup_address = PickupLocation::where("status", 1)->where("company_id", $companyId)->get();
+        $pickup_address = PickupLocation::where("status", 1)->where("company_id", $selectedCompanyId)->get();
         $defaultPickup = $pickup_address->firstWhere('default', 1)?? $pickup_address->first();
         $parent_company_id = session('parent_company_id')??0;
         $all_couriers = CourierSetting::with('sellersCouriers')
-            ->where('status', 1)
-            ->where('company_id', $parent_company_id)
-            ->whereHas('sellersCouriers', function ($q) use ($companyId) {
+            ->where('status', 1);           
+        if($selectedCompanyId !== null && $selectedCompanyId !== '') {
+            $all_couriers = $all_couriers->where('company_id', $parent_company_id)->whereHas('sellersCouriers', function ($q) use ($selectedCompanyId) {
                 $q->where('seller_courier_status', 1)
                 ->where('main_courier_status', 1)
-                ->where('company_id', $companyId); 
-            })
-            ->get()
-            ->keyBy('courier_id');
-        $all_channels = ChannelSetting::where("status", 1)->where("company_id", $companyId)->get()->keyBy('channel_id');
+                ->where('company_id', $selectedCompanyId); 
+            });
+        }
+        $all_couriers = $all_couriers->get()->keyBy('courier_id');       
+        
+        $all_channels = ChannelSetting::where("status", 1);
+        if($selectedCompanyId !== null && $selectedCompanyId !== '') {
+            $all_channels = $all_channels->where("company_id", $selectedCompanyId);
+        }
+        $all_channels = $all_channels->get()->keyBy('channel_id');
         $statuses = OrderStatus::where("status", 1)->get();
         $states = State::where("status", 1)->where('country_code','=','IN')->get();
         $shipment_statuses = DB::table('shipment_statuses')
@@ -153,15 +192,15 @@ class OrderController extends Controller
                 return [$item->code => (array) $item];
             })
             ->toArray();
-        $manageTracking = ManageTrackingPage::where("status", 1)->where("company_id", $companyId)->first();
+        $manageTracking = ManageTrackingPage::where("status", 1)->where("company_id", $selectedCompanyId)->first();
         $parent_shipment_statuses = ShipmentStatus::whereColumn('parent_code', 'code')
             ->where('status', '1')
             ->pluck('name','parent_code');
     
         // Payment mappings
-        $unmapped_payment_methods = $this->getUnmappedPaymentMethods($companyId);
+        $unmapped_payment_methods = $this->getUnmappedPaymentMethods($selectedCompanyId);
         // courier mappings
-        $unmapped_couriers = $this->getUnmappedCouriers($companyId);
+        $unmapped_couriers = $this->getUnmappedCouriers($selectedCompanyId);
         $customer_order_histories = array(
             "1"=>"1",
             "2"=>"2",
@@ -190,16 +229,16 @@ class OrderController extends Controller
             
 
         }
-        $wallet_balance = SellerWallet::where('company_id', $companyId)->value('balance') ?? 0;
+        $wallet_balance = SellerWallet::where('company_id', $selectedCompanyId)->value('balance') ?? 0;
         
-        $company = Company::select('vas','billing_mode','subscription_plan')->find($companyId); 
+        $company = Company::select('vas','billing_mode','subscription_plan')->find($selectedCompanyId); 
         $vas = $company->vas ?? [];
         $billing_mode = $company->billing_mode ?? 0;
         $subscription_plan = $company->subscription_plan ?? '';
         $user_expiry_date = '';
         $pending_postpaid_amount = 0;
        
-
+        $companies = Company::where('parent_id', 1)->get();
         return view("seller.orders.index", [
             "orders" => $orders,
             "counts" => $counts,
@@ -220,13 +259,14 @@ class OrderController extends Controller
             "shipment_statuses"=>$shipment_statuses,
             "parent_shipment_statuses"=>$parent_shipment_statuses,
             "shipping_calculate_couriers"=>$shipping_calculate_couriers,
-            "company_id" => $companyId,
+            "company_id" => $selectedCompanyId,
             "agg_couriers" => $agg_couriers,
             "vas"=>$vas,
             "wallet_balance"=>$wallet_balance,
             "page_size"=>$limit,
             "states"=>$states,
-
+            "isAdmin"=>$isAdmin,
+            "companies"=>$companies,
 
         ]);
     }
@@ -559,70 +599,109 @@ class OrderController extends Controller
 /**
  * Get order counts by status
  */
-    private function getOrderCounts($companyId, $filters,$tab)
-    {
-        $counts = [
-            "new" => 0, "readytoship" => 0, "manifested" => 0,"shipped" => 0,"ofd" => 0,
-            "int" => 0, "del" => 0, "all" => 0
-        ];
-        $needsManifestDateJoin = in_array($tab, ['manifested', 'all'], true)
-            && (($filters['date_type'] ?? '') === 'manifested_date');
+    
 
-        // Count orders by status_code
-        $orderCounts = DB::table('orders as o')
-            ->select('o.status_code', DB::raw('COUNT(DISTINCT o.id) as order_count'))
-            ->leftJoin('shipment_info as si', 'si.order_id', '=', 'o.id')
-            ->leftJoin('rto_recommendations as rr', 'rr.order_id', '=', 'o.id')   
-            ->where("o.company_id", $companyId)
-            ->whereNull('o.deleted_at');
-            if ($needsManifestDateJoin) {
-                $orderCounts->leftJoin('manifest_orders as mo', 'mo.order_id', '=', 'o.id')
-                    ->leftJoin('manifests as m', 'm.id', '=', 'mo.manifest_id');
-            }
-            $orderCounts =  $this->applyFilters($orderCounts, $filters,$tab)
-            ->groupBy('o.status_code')
-            ->get();
+private function getOrderCounts($companyId, $filters, $tab)
+{
+    $counts = [
+        "new" => 0,
+        "readytoship" => 0,
+        "manifested" => 0,
+        "shipped" => 0,
+        "ofd" => 0,
+        "int" => 0,
+        "del" => 0,
+        "all" => 0
+    ];
 
-        foreach ($orderCounts as $orderCount) {
-            $counts['all'] += $orderCount->order_count;
-            if ($orderCount->status_code == 'N') $counts['new'] = $orderCount->order_count;
-            if (in_array($orderCount->status_code, ['P'])) $counts['readytoship'] += $orderCount->order_count;
-            if ($orderCount->status_code == 'S') $counts['shipped'] = $orderCount->order_count;
-        }
+    $needsManifestDateJoin = in_array($tab, ['manifested', 'all'], true)
+        && (($filters['date_type'] ?? '') === 'manifested_date');
 
-        // Count orders by shipment status
-        $shipmentCounts = DB::table('orders as o')
-            ->select('si.current_status', DB::raw('COUNT(DISTINCT o.id) as order_count'))
-            ->leftJoin('shipment_info as si', 'si.order_id', '=', 'o.id')
-            ->leftJoin('rto_recommendations as rr', 'rr.order_id', '=', 'o.id') 
-            ->where('o.company_id', $companyId)
-            ->whereIn('si.current_status', ['OFD','INT', 'DEL'])
-            ->whereNull('o.deleted_at');
-            if ($needsManifestDateJoin) {
-                $shipmentCounts->leftJoin('manifest_orders as mo', 'mo.order_id', '=', 'o.id')
-                    ->leftJoin('manifests as m', 'm.id', '=', 'mo.manifest_id');
-            }
-            $shipmentCounts =  $this->applyFilters($shipmentCounts, $filters,$tab)
-            ->groupBy('si.current_status')
-            ->get();
+    // 1. Count orders by status_code
+    $orderCounts = DB::table('orders as o')
+        ->select('o.status_code', DB::raw('COUNT(DISTINCT o.id) as order_count'))
+        ->leftJoin('shipment_info as si', 'si.order_id', '=', 'o.id')
+        ->leftJoin('rto_recommendations as rr', 'rr.order_id', '=', 'o.id')
+        ->whereNull('o.deleted_at');
 
-        foreach ($shipmentCounts as $orderCount) {
-            $counts[strtolower($orderCount->current_status)] = $orderCount->order_count;
-        }
-
-        // Count manifested orders
-        $manifested = DB::table('orders as o')
-            ->leftJoin('shipment_info as si', 'si.order_id', '=', 'o.id')
-            ->leftJoin('rto_recommendations as rr', 'rr.order_id', '=', 'o.id')   
-            ->join('manifest_orders as mo', 'mo.order_id', '=', 'o.id')
-            ->join('manifests as m', 'm.id', '=', 'mo.manifest_id')
-            ->where('o.company_id', $companyId)
-            ->whereNull('o.deleted_at');
-            $counts['manifested'] =  $this->applyFilters($manifested, $filters,$tab)
-            ->count(DB::raw('DISTINCT m.id'));
-
-        return $counts;
+    // Admin: null companyId means all companies.
+    // Seller: companyId means only own company.
+    if ($companyId !== null) {
+        $orderCounts->where('o.company_id', $companyId);
     }
+
+    if ($needsManifestDateJoin) {
+        $orderCounts->leftJoin('manifest_orders as mo', 'mo.order_id', '=', 'o.id')
+            ->leftJoin('manifests as m', 'm.id', '=', 'mo.manifest_id');
+    }
+
+    $orderCounts = $this->applyFilters($orderCounts, $filters, $tab)
+        ->groupBy('o.status_code')
+        ->get();
+
+    foreach ($orderCounts as $orderCount) {
+        $count = (int) $orderCount->order_count;
+
+        $counts['all'] += $count;
+
+        if ($orderCount->status_code == 'N') {
+            $counts['new'] = $count;
+        }
+
+        if ($orderCount->status_code == 'P') {
+            $counts['readytoship'] += $count;
+        }
+
+        if ($orderCount->status_code == 'S') {
+            $counts['shipped'] = $count;
+        }
+    }
+
+    // 2. Count orders by shipment status
+    $shipmentCounts = DB::table('orders as o')
+        ->select('si.current_status', DB::raw('COUNT(DISTINCT o.id) as order_count'))
+        ->leftJoin('shipment_info as si', 'si.order_id', '=', 'o.id')
+        ->leftJoin('rto_recommendations as rr', 'rr.order_id', '=', 'o.id')
+        ->whereIn('si.current_status', ['OFD', 'INT', 'DEL'])
+        ->whereNull('o.deleted_at');
+
+    if ($companyId !== null) {
+        $shipmentCounts->where('o.company_id', $companyId);
+    }
+
+    if ($needsManifestDateJoin) {
+        $shipmentCounts->leftJoin('manifest_orders as mo', 'mo.order_id', '=', 'o.id')
+            ->leftJoin('manifests as m', 'm.id', '=', 'mo.manifest_id');
+    }
+
+    $shipmentCounts = $this->applyFilters($shipmentCounts, $filters, $tab)
+        ->groupBy('si.current_status')
+        ->get();
+
+    foreach ($shipmentCounts as $orderCount) {
+        $status = strtolower($orderCount->current_status);
+        $counts[$status] = (int) $orderCount->order_count;
+    }
+
+    // 3. Count manifested orders
+    $manifested = DB::table('orders as o')
+        ->leftJoin('shipment_info as si', 'si.order_id', '=', 'o.id')
+        ->leftJoin('rto_recommendations as rr', 'rr.order_id', '=', 'o.id')
+        ->join('manifest_orders as mo', 'mo.order_id', '=', 'o.id')
+        ->join('manifests as m', 'm.id', '=', 'mo.manifest_id')
+        ->whereNull('o.deleted_at');
+
+    if ($companyId !== null) {
+        $manifested->where('o.company_id', $companyId);
+    }
+
+    $counts['manifested'] = $this->applyFilters($manifested, $filters, $tab)
+        ->distinct()
+        ->count('m.id');
+
+    return $counts;
+}
+
     public function create()
     {
         // Return a view with a form to create a new order
@@ -1084,7 +1163,7 @@ class OrderController extends Controller
 
             // if service returns created model, redirect to order view
             if ($createdOrder && isset($createdOrder->id)) {
-                return redirect()->route('order_view', $createdOrder->id)
+                return redirect()->route(panelPrefix().'.order_view', $createdOrder->id)
                     ->with('success', 'Order has been created successfully!');
             }
 
@@ -1200,7 +1279,7 @@ class OrderController extends Controller
                 );
             } else {
                 return redirect()
-                    ->route("order_list")
+                    ->route(panelPrefix().'.order_list')
                     ->with("success", "Order has been created successfully!");
             }
         } catch (\Exception $e) {
@@ -1497,7 +1576,7 @@ class OrderController extends Controller
                     ];
                 }
             $orderService->updateOrder($id, $order, $company_id);
-            return redirect()->route('order_view', $id)
+            return redirect()->route(panelPrefix().'.order_view', $id)
                 ->with('success', 'Order has been updated successfully!');
         } catch (\Exception $e) {
             \Log::error($e->getMessage());
@@ -1588,18 +1667,18 @@ class OrderController extends Controller
 
             // Redirect on success
             return redirect()
-                ->route("order_view", ["id" => $order->id])
+                ->route(panelPrefix().'.order_view', ["id" => $order->id])
                 ->with("success", "Order updated successfully!");
         } catch (\Illuminate\Validation\ValidationException $e) {
             // Redirect with validation errors
             return redirect()
-                ->route("order_view", ["id" => $id])
+                ->route(panelPrefix().'.order_view', ["id" => $id])
                 ->withErrors($e->errors())
                 ->withInput();
         } catch (\Exception $e) {
             // Handle other exceptions
             return redirect()
-                ->route("order_view", ["id" => $id])
+                ->route(panelPrefix().'.order_view', ["id" => $id])
                 ->with("error", "An error occurred: " . $e->getMessage());
         }
     }
@@ -2817,6 +2896,12 @@ class OrderController extends Controller
 
     public function exportOrders(Request $request)
     {
+        $roleId = (int) session('role_id');
+        $isAdmin = ($roleId === 1);
+        $companyId = session("company_id");
+
+        // Seller can see only own company.
+        $selectedCompanyId = $isAdmin? $request->input('seller_id'): $companyId;
         try {
             DB::connection()->getPdo();
         } catch (\Exception $e) {
@@ -2828,7 +2913,7 @@ class OrderController extends Controller
         $selectedOrderIds = $request->input("selectedOrderIds", []);
         $tab = $request->input("tab", '');
         $filters = $request->all();      
-        $companyId = session('company_id');
+       
         $queryFilters=[];
         if($queryFilters){
             $queryFilters = $this->getcsvTabFilters($tab);
@@ -2838,7 +2923,12 @@ class OrderController extends Controller
         }
 
         // Fixing the alias issue
-        $query = Order::where('company_id', $companyId);
+        $query = Order::query();
+
+        if ($selectedCompanyId) {
+            $query->where('company_id', $selectedCompanyId);
+        }
+        // $query = Order::where('company_id', $companyId);
 
         // Inject selectedOrderIds into filters so the export logic picks them
         $filters['selectedOrderIds'] = $selectedOrderIds;
@@ -3301,7 +3391,7 @@ class OrderController extends Controller
                         ]);
                     } else {
                         return redirect()
-                            ->route("order_list")
+                            ->route(panelPrefix().'.order_list')
                             ->with("success", "Existing order address has been updated successfully!");
                     }
                 } else {
@@ -3350,7 +3440,7 @@ class OrderController extends Controller
                 );
             } else {
                 return redirect()
-                    ->route("order_list")
+                    ->route(panelPrefix().'.order_list')
                     ->with("success", "Order has been created successfully!");
             }
         } catch (\Exception $e) {
@@ -3460,7 +3550,7 @@ class OrderController extends Controller
                     }
                     Cache::put($key, true, now()->addDays(7));     
                     DB::commit();
-                    $order_view = route('order_view',$newOrder->id);
+                    $order_view = route(panelPrefix().'.order_view',$newOrder->id);
                     session()->flash("success", 'Order has been cloned successfully. New Order ID:  <a href="' . $order_view . '">'. $newOrder->vendor_order_number.'</a>');
                     return response()->json(['message' => 'Order cloned successfully', 'new_order_id' => $newOrder->vendor_order_number]);
 

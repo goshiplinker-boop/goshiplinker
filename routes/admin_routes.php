@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\SellerRateCardController;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Seller\Couriers\ShippingRateCalculaterController;
 use App\Http\Controllers\Admin\WeightDiscrepancyController;
+use App\Http\Controllers\Seller\OrderController;
 use App\Http\Controllers\Admin\LogController;
 Route::post('/admin/login', [AdminAuthController::class, 'login'])->name('admin.login');
 Route::get('/admin/login', [AdminAuthController::class, 'showLoginForm'])->name('adminForm');
@@ -87,6 +88,14 @@ Route::group(['prefix' => 'admin','middleware'=>['isAdmin']],function(){
   
 });
 Route::group(['prefix' => 'admin' ,'as' => 'admin.','middleware'=>['isAdmin']],function(){
+    Route::prefix('orders')->group(function () {
+        Route::match(['get', 'post'], '/', [OrderController::class, 'index'])->name('order_list');
+        Route::get('/{id}/view', [OrderController::class, 'view'])->name('order_view');
+        Route::post('/filter', [OrderController::class, 'filter'])->name('orders.filter');
+        Route::post('/export-orders', [OrderController::class, 'exportOrders'])->name('export.orders');
+        Route::get('/track/{tracking_number}/{courier_id}', [AssignTrackingNumber::class, 'track'])->name('shipment_track');
+
+    });
     Route::get('/weight-discrepancies', [WeightDiscrepancyController::class, 'index'])->name('weight-discrepancies.index');
      Route::get('weight-discrepancies/upload',[WeightDiscrepancyController::class, 'showUploadForm'])->name('weight-discrepancies.upload-form');
     Route::post('/weight-discrepancies/upload', [WeightDiscrepancyController::class, 'uploadCourierSheet'])->name('weight-discrepancies.upload');
