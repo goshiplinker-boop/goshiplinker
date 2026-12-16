@@ -250,6 +250,7 @@ class OrderExport implements FromQuery, WithMapping, WithHeadings, WithChunkRead
             'manifestOrders',
             'manifests',
             'channelSetting',
+            'company',
         ]);
 
         return $query;
@@ -267,9 +268,12 @@ class OrderExport implements FromQuery, WithMapping, WithHeadings, WithChunkRead
             if(!empty($current_shipment_status)){
                 $pickedup_date = optional($order->shipmentInfo)->pickedup_date;
             }
+            $company_name = optional($order->company)->legal_registered_name ?? '';
+            $company_name = (empty($company_name)) ? optional($order->company)->brand_name ?? '' : $company_name;
             $order_status = $this->orderStatuses[$order->status_code] ?? $order->status_code;
             $dispatch_date = optional($order->shipmentInfo)->created_at;
             return [
+                $company_name,
                 $order->vendor_order_number,
                 "[" . (new \DateTime($order->channel_order_date))->format('d-m-Y') . "]",
                 $order->channel_id,
@@ -340,6 +344,7 @@ class OrderExport implements FromQuery, WithMapping, WithHeadings, WithChunkRead
     public function headings(): array
     {
         return [
+            "Company",
             "*Order Id",
             "Order Date [DD-MM-YYYY] (Optional)",
             "*Sales Channel Id",

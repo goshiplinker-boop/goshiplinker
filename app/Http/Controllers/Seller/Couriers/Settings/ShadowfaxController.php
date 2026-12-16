@@ -48,7 +48,8 @@ class ShadowfaxController extends Controller
         try {
             $shadowfax = CourierSetting::where(['courier_id' => $id, 'company_id' => $companyId])->firstOrFail();
             $courier_details = json_decode($shadowfax->courier_details);
-            $shadowfax->api_token = $courier_details->api_token??'';           
+            $shadowfax->api_token = $courier_details->api_token??'';  
+            $shadowfax->order_type = $courier_details->order_type??'marketplace';           
             return view('seller.couriers.settings.shadowfax.edit', compact('shadowfax'));
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
             // Handle the case where no record was found

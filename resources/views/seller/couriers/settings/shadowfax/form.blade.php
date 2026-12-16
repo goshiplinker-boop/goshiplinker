@@ -22,8 +22,22 @@
         <span class="invalid-feedback">{{ __('message.shadowfax.error_api_token') }}</span>
     </div>    
 </div>
-<div class="row">    
-     <div class="col-sm-6 mb-3">
+<div class="row">
+    <div class="col-sm-6 mb-3">
+        <label for="order_type" class="form-label">Order Type</label>
+         <select name="order_type" id="order_type" class="form-select" required>
+            @php
+                $selectedMode = old('order_type', $shadowfax->order_type ?? 'marketplace'); // default marketplace
+            @endphp
+            <option value="marketplace" {{ $selectedMode === 'marketplace' ? 'selected' : '' }}>Marketplace</option>
+            <option value="warehouse" {{ $selectedMode === 'warehouse' ? 'selected' : '' }}>Warehouse</option>
+        </select>
+        @error('order_type')
+            <span class="text-danger">{{ $message }}</span>
+        @enderror
+        <span class="invalid-feedback">{{ __('message.shadowfax.error_order_type') }}</span>
+    </div>
+    <div class="col-sm-6 mb-3">
         <label class="form-label">{{ __('message.environment_type') }}</label>
         @php
             $env = old('env_type', $shadowfax->env_type ?? 'dev'); // default dev
@@ -57,6 +71,10 @@
         @enderror
         <span class="invalid-feedback">{{ __('message.environment_type_error') }}</span>
     </div>  
+</div>
+
+<div class="row">    
+     
     <div class="col-sm-6 mb-3">
         <label class="form-label">{{ __('message.status') }}</label>
         @php
