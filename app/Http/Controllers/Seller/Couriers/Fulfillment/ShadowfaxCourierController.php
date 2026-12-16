@@ -150,7 +150,7 @@ class ShadowfaxCourierController extends Controller
             }
             $volumetric_weight = $order_info['package_length'] * $order_info['package_breadth'] * $order_info['package_height'] / 5000;
             $packageInfo = [
-                    "order_type" => "marketplace",
+                    "order_type" => $this->order_type??"marketplace",
                     "order_details" => [
                         "client_order_id" => $order_info['vendor_order_number']??$order_info['id'],
                         "actual_weight" => $package_dead_weight,
