@@ -62,12 +62,9 @@ class OrderController extends Controller
         $roleId = (int) session('role_id');
         $isAdmin = ($roleId === 1);
         $companyId = session("company_id");
-
         // Seller can see only own company.
         $selectedCompanyId = $isAdmin? $request->input('seller_id'): $companyId;
-       // return $selectedCompanyId;
-        $limit = $request->input('limit', default_pagination_limit());        
-       // return $request->all();
+        $limit = $request->input('limit', default_pagination_limit());    
         if ($limit <= 0 || $limit > 500) {
             $limit = default_pagination_limit();
         }
@@ -111,14 +108,15 @@ class OrderController extends Controller
     
         // Query filters based on tab selection
        
+        if(isset($filters['seller_id']) && $filters['seller_id'] !== '') {
+            $selectedCompanyId = $filters['seller_id'] ?? $selectedCompanyId;         
 
+        }
 
         $queryFilters = [];
-
         if ($selectedCompanyId !== null && $selectedCompanyId !== '') {
             $queryFilters['o.company_id'] = $selectedCompanyId;
         }
-
         $queryFilters = array_merge(
             $queryFilters,
             $this->getTabFilters($tab)
