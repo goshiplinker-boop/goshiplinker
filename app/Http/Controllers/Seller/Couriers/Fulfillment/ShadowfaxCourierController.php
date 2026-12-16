@@ -148,13 +148,14 @@ class ShadowfaxCourierController extends Controller
                 ];
 
             }
+            $volumetric_weight = $order_info['package_length'] * $order_info['package_breadth'] * $order_info['package_height'] / 5000;
             $packageInfo = [
                     "order_type" => "marketplace",
                     "order_details" => [
                         "client_order_id" => $order_info['vendor_order_number']??$order_info['id'],
                         "actual_weight" => $package_dead_weight,
-                        "volumetric_weight" => 100,
-                        "product_value" => 515,
+                        "volumetric_weight" => $volumetric_weight,
+                        "product_value" => $order_info['order_total'],
                         "payment_mode" => ($payment_mode=='prepaid')?"Prepaid":"COD",
                         "cod_amount" => ($payment_mode=='prepaid')?0:$order_info['order_total'],
                         "total_amount" => $order_info['order_total'],
