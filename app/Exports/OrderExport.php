@@ -262,7 +262,10 @@ class OrderExport implements FromQuery, WithMapping, WithHeadings, WithChunkRead
         $current_status_date = optional($order->shipmentInfo)->current_status_date;
         $current_status_date = ($current_status_date !='0000-00-00 00:00:00')?$current_status_date:'';
         $current_shipment_status = $this->shipmentStatuses[$shipment_status] ?? $shipment_status;
-
+        $states = DB::table('states')->pluck('name', 'state_code');
+        $order->s_state_code = $states[$order->s_state_code] ?? $order->s_state_code;
+        $order->b_state_code = $states[$order->b_state_code] ?? $order->b_state_code;
+       
         return $order->orderProducts->map(function ($product) use ($order, $current_shipment_status, $current_status_date) {
             $pickedup_date = '';
             if(!empty($current_shipment_status)){
