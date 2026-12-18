@@ -340,6 +340,7 @@
                           @if(isset($company->doc_urls['gstin']['gstin_cert']) && !empty($company->doc_urls['gstin']['gstin_cert']))
                             <img width="30" height="auto" src="{{ asset(env('PUBLIC_ASSETS') . '/images/companies/gstin_cert/'.$company->doc_urls['gstin']['gstin_cert'])}}">
                           @endif
+                          
                           <input type="file" class="form-control" name="gstin_cert" accept="image/*,.pdf">
                       </div>
                     </div>
@@ -608,22 +609,37 @@
         const docCompany = document.getElementById("document_company");
 
         function handleDocumentDisplay(selectedTypeValue) {
-            // Hide all first
-            docIndividual.classList.add("d-none");
-            docSole.classList.add("d-none");
-            docCompany.classList.add("d-none");
 
-            // Show based on type
-            if (selectedTypeValue === "Individual") {
-                docIndividual.classList.remove("d-none");
-            }
-            else if (selectedTypeValue === "Sole Proprietor") {
-                docSole.classList.remove("d-none");
-            }
-            else if (selectedTypeValue === "Company") {
-                docCompany.classList.remove("d-none");
-            }
-        }
+          // Hide all sections and disable all their fields
+          [docIndividual, docSole, docCompany].forEach(section => {
+              section.classList.add("d-none");
+
+              section.querySelectorAll('input, select, textarea').forEach(input => {
+                  input.disabled = true;
+              });
+          });
+
+          let selectedSection = null;
+
+          if (selectedTypeValue === "Individual") {
+              selectedSection = docIndividual;
+          }
+          else if (selectedTypeValue === "Sole Proprietor") {
+              selectedSection = docSole;
+          }
+          else if (selectedTypeValue === "Company") {
+              selectedSection = docCompany;
+          }
+
+          // Show selected section and enable its fields
+          if (selectedSection) {
+              selectedSection.classList.remove("d-none");
+
+              selectedSection.querySelectorAll('input, select, textarea').forEach(input => {
+                  input.disabled = false;
+              });
+          }
+      }
 
         // When type changes
         typeSelect.addEventListener("change", function () {
