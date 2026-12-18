@@ -38,7 +38,7 @@ class CompanyController extends Controller
         $request->company_type_id = $request->company_type_id?:3;
         $company_type = $request->company_type;
         $company = Company::findOrFail($id);
-
+       // return $request->all();
         // -------------------------
         // VALIDATION RULES
         // -------------------------        
@@ -320,7 +320,7 @@ class CompanyController extends Controller
             }
             if (isset($doc_urls['gstin'])) {
                 $hasNumber = isset($doc_urls['gstin']['gstin_no']) && !empty($doc_urls['gstin']['gstin_no']);
-                $hasCert   =isset($doc_urls['gstin']['udyam_cert']) && !empty($doc_urls['gstin']['gstin_cert']);
+                $hasCert   =isset($doc_urls['gstin']['gstin_cert']) && !empty($doc_urls['gstin']['gstin_cert']);
 
                 if ($hasNumber && $hasCert) {
                     $certificate = 1;
