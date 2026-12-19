@@ -265,6 +265,13 @@
                               <a class="btn btn-primary btn-sm" href="{{ route('admin.loginAsVendor', ['user_id' => $vendor->user->id??0]) }}" target="_blank">
                               Seller Login
                               </a>
+                              <div class="btn-group">
+                                 <button type="button" class="btn btn-white btn-sm dropdown-toggle" id="users_setting" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi-gear nav-icon"></i></button>
+                                 <div class="dropdown-menu dropdown-menu-end mt-1" aria-labelledby="users_setting">
+                                    <span class="dropdown-header">Options</span>  
+                                    <a class="dropdown-item  addPaymentBtn dz-dropzone"    data-company-id="{{ $vendor->id }}"    data-bs-toggle="modal"    data-bs-target="#addPaymentModal"><i class="bi bi-plus-circle"></i>  Add Payment</a>                                   
+                                 </div>
+                              </div>
                            </td>
                         </tr>
                      @endforeach
@@ -362,9 +369,85 @@
             </div>
          </div>
       </div>
+     
+
+      <div class="modal fade" id="addPaymentModal" tabindex="-1"
+         aria-hidden="true">
+
+         <div class="modal-dialog modal-dialog-centered">
+
+            <div class="modal-content">
+
+               <form action="{{ route(panelPrefix().'.seller_payment') }}" method="POST">
+
+
+                     @csrf
+
+                     <div class="modal-header">
+                        <h5 class="modal-title">Add Payment</h5>
+                        <button type="button" class="btn-close"
+                              data-bs-dismiss="modal"></button>
+                     </div>
+
+                     <div class="modal-body">
+
+                        <!-- Company ID -->
+                        <input type="hidden"
+                              name="company_id"
+                              id="payment_company_id">
+
+                        <!-- Amount -->
+                        <div class="mb-3">
+                              <label class="form-label">Payment Amount (₹)</label>
+
+                              <input type="number"
+                                 name="amount"
+                                 class="form-control"
+                                 placeholder="Enter amount"
+                                 min="100"
+                                 max="100000"
+                                 step="1"
+                                 required>
+                              <small class="text-muted">
+                                 Minimum ₹100 and Maximum ₹1,00,000
+                              </small>
+                        </div>
+                     </div>
+
+                     <div class="modal-footer">
+
+                        <button type="button"
+                              class="btn btn-secondary"
+                              data-bs-dismiss="modal">
+                              Cancel
+                        </button>
+
+                        <button type="submit" class="btn btn-primary">
+                              Save Payment
+                        </button>
+
+                     </div>
+
+                  </form>
+
+            </div>
+         </div>
+      </div>
+
    </x-slot>
 </x-layout>
 <script>
+   document.querySelectorAll('.addPaymentBtn').forEach(button => {
+
+      button.addEventListener('click', function () {
+
+         let companyId = this.getAttribute('data-company-id');
+
+         document.getElementById('payment_company_id').value = companyId;
+
+      });
+
+   });
    $(document).ready(function() {
        $('#exampleModal').on('show.bs.modal', function(event) {
            var button = $(event.relatedTarget); // Button that triggered the modal
