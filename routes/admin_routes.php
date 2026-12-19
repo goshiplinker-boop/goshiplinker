@@ -14,6 +14,7 @@ use App\Http\Controllers\Seller\Couriers\ShippingRateCalculaterController;
 use App\Http\Controllers\Admin\WeightDiscrepancyController;
 use App\Http\Controllers\Seller\OrderController;
 use App\Http\Controllers\Admin\LogController;
+use App\Http\Controllers\Seller\SellerPaymentController;
 Route::post('/admin/login', [AdminAuthController::class, 'login'])->name('admin.login');
 Route::get('/admin/login', [AdminAuthController::class, 'showLoginForm'])->name('adminForm');
 Route::get('/admin/logout', [AdminAuthController::class, 'logout'])->name('admin.logout');
@@ -88,6 +89,7 @@ Route::group(['prefix' => 'admin','middleware'=>['isAdmin']],function(){
   
 });
 Route::group(['prefix' => 'admin' ,'as' => 'admin.','middleware'=>['isAdmin']],function(){
+    Route::post('seller_payment', [SellerPaymentController::class, 'seller_payment'])->name('seller_payment');
     Route::prefix('orders')->group(function () {
         Route::match(['get', 'post'], '/', [OrderController::class, 'index'])->name('order_list');
         Route::get('/{id}/view', [OrderController::class, 'view'])->name('order_view');

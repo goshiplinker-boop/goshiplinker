@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\DB;
 use App\Models\ChannelSetting;
 use App\Models\PlanDuration;
 use Illuminate\Support\Facades\Session;
+use App\Models\SellerWallet;
+use App\Models\SellerWalletLedger;
 class SellerPaymentController extends Controller
 {
     public function index()
@@ -166,6 +168,71 @@ class SellerPaymentController extends Controller
         }
 
         return redirect()->back()->with($json);
+    }
+    public function seller_payment(Request $request)
+    {
+        $company_id = session('company_id');
+        $role_id = session('role_id') ?? 2;
+
+        $validated = $request->validate([
+            'company_id' => 'required|integer|exists:companies,id',
+            'amount'     => 'required|numeric|min:100|max:100000',
+        ]);
+
+        // Sellers can only add payments to their own company.
+        if ($role_id != 1 && $validated['company_id'] != $company_id) {
+            abort(403, 'Unauthorized company access.');
+        }
+
+        try {
+
+            DB::transaction(function () use ($validated, $role_id) {
+
+                // Create wallet if it doesn't exist.
+                SellerWallet::firstOrCreate(
+                    ['company_id' => $validated['company_id']],
+                    ['balance' => 0]
+                );
+
+                // Lock wallet to prevent concurrent balance updates.
+                $sellerWallet = SellerWallet::where(
+                    'company_id',
+                    $validated['company_id']
+                )->lockForUpdate()->firstOrFail();
+
+                // Calculate balances.
+                $openingBalance = $sellerWallet->balance;
+                $amount = $validated['amount'];
+                $closingBalance = $openingBalance + $amount;
+                // Update wallet.
+                $sellerWallet->balance = $closingBalance;              
+                $sellerWallet->save();
+                // Create ledger transaction.
+                $sellerWallet->ledgers()->create([
+                    'transaction_type' => 'wallet_topup',
+                    'direction'        => 'credit',
+                    'amount'           => $amount,
+                    'opening_balance'  => $openingBalance,
+                    'closing_balance'  => $closingBalance,
+                    'description'      => ($role_id == 1)
+                        ? 'Payment added by Admin'
+                        : 'Payment added by Seller',
+                    'source' => 'system',
+                ]);
+
+            });
+
+            return back()->with('success', 'Payment added successfully!');
+
+        } catch (\Throwable $e) {
+
+            Log::error(
+                "Error adding payment for company ID {$validated['company_id']}: "
+                . $e->getMessage()
+            );
+
+            return back()->with('error', 'Failed to add payment. Please try again.');
+        }
     }
 
 }
