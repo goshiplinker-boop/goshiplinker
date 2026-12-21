@@ -81,6 +81,13 @@ Route::get('/seller/impersonate/{token}', [ImpersonationController::class, 'impe
         \App\Http\Middleware\VerifyCsrfToken::class
     ]);
 Route::group(['prefix' => 'seller', 'middleware' => ['isSeller']], function () {
+    Route::prefix('seller/wallet')->name('seller.wallet.')->group(function () {
+
+        Route::post('/payment/initiate', [WalletController::class,'initiate'])->name('payment.initiate');
+
+        Route::post('/payment/verify', [WalletController::class,'verify'])->name('payment.verify');
+
+    });
     Route::get('/postal_pincode/{pincode}', [OrderController::class, 'get_pincode'])->name('get_pincode');
 
     /*
@@ -385,7 +392,7 @@ Route::group(['prefix' => 'seller', 'middleware' => ['isSeller']], function () {
     Route::post('/orders/{id}/assign-courier', [ShippingRateCalculaterController::class, 'assignCourier']);
 
 });
-Route::group(['prefix' => 'seller' ,'as' => 'seller.','middleware'=>['isSeller']],function(){
+Route::group(['prefix' => 'seller' ,'as' => 'seller.','middleware'=>['isSeller']],function(){   
     Route::prefix('orders')->group(function () {      
         Route::match(['get', 'post'], '/', [OrderController::class, 'index'])->name('order_list');       
         Route::get('/{id}/view', [OrderController::class, 'view'])->name('order_view');   

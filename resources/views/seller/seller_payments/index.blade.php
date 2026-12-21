@@ -6,7 +6,13 @@
    </x-slot>
    <x-slot name="headerbuttons">    
    </x-slot>
-   <x-slot name="main">      
+   <x-slot name="main">  
+      @if(session('success'))
+        <div class="alert alert-soft-success alert-dismissible" role="alert">
+            {!! session('success') !!}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      @endif    
       <div class="card">
          @if($subscriptions->isEmpty())
          <p class="text-center my-2">{{__('message.subscriptions.not_found')}}</p>

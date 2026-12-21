@@ -636,11 +636,243 @@
       <!-- End Card -->
       @endisset
     </div>
+      <div class="modal fade" id="addWalletMoneyModal"
+          tabindex="-1" aria-hidden="true">
+
+          <div class="modal-dialog modal-dialog-centered">
+
+              <div class="modal-content">
+
+                  <div class="modal-header">
+                      <h5 class="modal-title">Add Money to Wallet</h5>
+
+                      <button type="button"
+                              class="btn-close"
+                              data-bs-dismiss="modal"></button>
+                  </div>
+
+                  <div class="modal-body">
+
+                      <label class="form-label">Enter Amount (₹)</label>
+
+                      <input type="number"
+                            id="walletAmount"
+                            class="form-control"
+                            min="100"
+                            max="100000"
+                            step="0.01"
+                            placeholder="Enter amount">
+
+                      <div class="d-flex gap-2 mt-3 flex-wrap">
+
+                          <button type="button"
+                                  class="btn btn-outline-primary amount-btn"
+                                  data-amount="500">₹500</button>
+
+                          <button type="button"
+                                  class="btn btn-outline-primary amount-btn"
+                                  data-amount="1000">₹1000</button>
+
+                          <button type="button"
+                                  class="btn btn-outline-primary amount-btn"
+                                  data-amount="2000">₹2000</button>
+
+                          <button type="button"
+                                  class="btn btn-outline-primary amount-btn"
+                                  data-amount="5000">₹5000</button>
+
+                      </div>
+
+                      <small class="text-muted d-block mt-2">
+                          Minimum ₹100 and maximum ₹1,00,000
+                      </small>
+
+                      <div id="walletPaymentError"
+                          class="alert alert-danger mt-3 d-none"></div>
+
+                  </div>
+
+                  <div class="modal-footer">
+
+                      <button type="button"
+                              class="btn btn-secondary"
+                              data-bs-dismiss="modal">
+                          Cancel
+                      </button>
+
+                      <button type="button"
+                              class="btn btn-primary"
+                              id="proceedWalletPayment">
+                          Proceed to Pay
+                      </button>
+
+                  </div>
+
+              </div>
+          </div>
+      </div>
+
+
     <!-- End Content -->
     <!-- Footer -->
     <x-footer />
     <!-- End Footer -->
   </main>
   <!-- ========== END MAIN CONTENT ========== -->
+  
+      <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+      <script>
+      document.addEventListener('DOMContentLoaded', function () {
+
+          const amountInput = document.getElementById('walletAmount');
+          const payButton = document.getElementById('proceedWalletPayment');
+          const errorBox = document.getElementById('walletPaymentError');
+
+          document.querySelectorAll('.amount-btn').forEach(button => {
+              button.addEventListener('click', function () {
+                  amountInput.value = this.dataset.amount;
+              });
+          });
+
+          function showError(message) {
+              errorBox.textContent = message;
+              errorBox.classList.remove('d-none');
+          }
+
+          function hideError() {
+              errorBox.classList.add('d-none');
+          }
+
+          payButton.addEventListener('click', async function () {
+
+              hideError();
+
+              const amount = parseFloat(amountInput.value);
+
+              if (!Number.isFinite(amount) ||
+                  amount < 100 ||
+                  amount > 100000) {
+
+                  showError('Please enter an amount between ₹100 and ₹1,00,000.');
+                  return;
+              }
+
+              payButton.disabled = true;
+              payButton.textContent = 'Please wait...';
+
+              try {
+
+                  const response = await fetch(
+                      "{{ route('seller.wallet.payment.initiate') }}",
+                      {
+                          method: 'POST',
+
+                          headers: {
+                              'Content-Type': 'application/json',
+                              'Accept': 'application/json',
+                              'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                          },
+
+                          body: JSON.stringify({
+                              amount: amount
+                          })
+                      }
+                  );
+
+                  const order = await response.json();
+
+                  if (!response.ok || !order.success) {
+                      throw new Error(
+                          order.message || 'Unable to initiate payment.'
+                      );
+                  }
+
+                  const options = {
+                      key: order.key,
+                      amount: order.amount,
+                      currency: order.currency,
+                      name: 'GoShipLinker',
+                      description: 'Seller Wallet Recharge',
+                      order_id: order.order_id,
+
+                      handler: async function (paymentResponse) {
+
+                          payButton.textContent = 'Verifying payment...';
+
+                          try {
+
+                              const verifyResponse = await fetch(
+                                  "{{ route('seller.wallet.payment.verify') }}",
+                                  {
+                                      method: 'POST',
+
+                                      headers: {
+                                          'Content-Type': 'application/json',
+                                          'Accept': 'application/json',
+                                          'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                                      },
+
+                                      body: JSON.stringify(paymentResponse)
+                                  }
+                              );
+
+                              const result = await verifyResponse.json();
+
+                              if (!verifyResponse.ok || !result.success) {
+                                  throw new Error(
+                                      result.message || 'Payment verification failed.'
+                                  );
+                              }
+                             
+                              alert('Wallet recharged successfully!');
+
+                              window.location.reload();
+
+                          } catch (error) {
+                              showError(error.message);
+                              payButton.disabled = false;
+                              payButton.textContent = 'Proceed to Pay';
+                          }
+                      },
+
+                      modal: {
+                          ondismiss: function () {
+                              payButton.disabled = false;
+                              payButton.textContent = 'Proceed to Pay';
+                          }
+                      },
+
+                      theme: {
+                          color: '#0d6efd'
+                      }
+                  };
+
+                  const razorpay = new Razorpay(options);
+
+                  razorpay.on('payment.failed', function (response) {
+                      showError(
+                          response.error.description ||
+                          'Payment failed. Please try again.'
+                      );
+
+                      payButton.disabled = false;
+                      payButton.textContent = 'Proceed to Pay';
+                  });
+
+                  razorpay.open();
+
+              } catch (error) {
+
+                  showError(error.message);
+
+                  payButton.disabled = false;
+                  payButton.textContent = 'Proceed to Pay';
+              }
+
+          });
+
+      });
+      </script>
 </body>
 </html>
