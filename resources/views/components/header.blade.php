@@ -725,6 +725,14 @@
                     </span>
                     
                 </li>
+                <li>
+                    <button type="button"
+                            class="btn btn-primary"
+                            data-bs-toggle="modal"
+                            data-bs-target="#addWalletMoneyModal">
+                        <i class="bi bi-wallet2"></i> Wallet Recharge
+                    </button>
+                </li>
                 @endif
                 <li class="nav-item">
                     <!-- Account -->

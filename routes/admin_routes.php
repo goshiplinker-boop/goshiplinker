@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\WeightDiscrepancyController;
 use App\Http\Controllers\Seller\OrderController;
 use App\Http\Controllers\Admin\LogController;
 use App\Http\Controllers\Seller\SellerPaymentController;
+use App\Http\Controllers\Admin\PaymentGatewayController;
 Route::post('/admin/login', [AdminAuthController::class, 'login'])->name('admin.login');
 Route::get('/admin/login', [AdminAuthController::class, 'showLoginForm'])->name('adminForm');
 Route::get('/admin/logout', [AdminAuthController::class, 'logout'])->name('admin.logout');
@@ -22,7 +23,7 @@ Route::get('admin/404', function () {
     return response()->view('errors.404', [], 404); // Custom 404 page
 })->name('admin.custom.404');
 // ********** Super Admin Routes *********
-Route::group(['prefix' => 'admin','middleware'=>['isAdmin']],function(){
+Route::group(['prefix' => 'admin','middleware'=>['isAdmin']],function(){    
     Route::get('/manage_seller', [AdminAuthController::class, 'getUsers'])->name('vendors_list');
    // Route::get('/login_as_seller/{user_id}', [AdminAuthController::class, 'loginAsVendor'])->name('login_as_seller');
     Route::get('/followup_activities/show/{company_id}', [FollowupActivitiesController::class, 'show'])->name('followup_activities.show');
@@ -89,6 +90,8 @@ Route::group(['prefix' => 'admin','middleware'=>['isAdmin']],function(){
   
 });
 Route::group(['prefix' => 'admin' ,'as' => 'admin.','middleware'=>['isAdmin']],function(){
+    Route::resource('payment-gateways',PaymentGatewayController::class)->except(['show']);
+    Route::post('payment-gateways/{id}/toggle', [PaymentGatewayController::class, 'toggle'])->name('payment-gateways.toggle');
     Route::post('seller_payment', [SellerPaymentController::class, 'seller_payment'])->name('seller_payment');
     Route::prefix('orders')->group(function () {
         Route::match(['get', 'post'], '/', [OrderController::class, 'index'])->name('order_list');
