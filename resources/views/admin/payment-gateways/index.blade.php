@@ -145,7 +145,7 @@
 
                                         </form>
 
-                                        <form action="{{ route(
+                                        <!-- <form action="{{ route(
                                             'admin.payment-gateways.destroy',
                                             $gateway->id
                                         ) }}"
@@ -163,7 +163,7 @@
 
                                             </button>
 
-                                        </form>
+                                        </form> -->
 
                                     </td>
                                 </tr>
