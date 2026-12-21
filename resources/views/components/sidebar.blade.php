@@ -243,23 +243,23 @@
                             </div>
                             <!-- Collapse -->
                             <div class="nav-item">
-                                <a class="nav-link dropdown-toggle  @if(Request::segment(3) == 'uploadAWB' || Request::segment(3) == 'pincode') active @endif "
+                                <a class="nav-link dropdown-toggle  @if(Request::segment(3) == 'uploadAWB' || Request::segment(3) == 'pincode' ||  Request::segment(2) == 'payment-gateways') active @endif "
                                     href="#navbarVerticalMenuPagesUsersMenuOther" role="button" data-bs-toggle="collapse"
                                     data-bs-target="#navbarVerticalMenuPagesUsersMenuOther" aria-expanded="false"
                                     aria-controls="navbarVerticalMenuPagesUsersMenuOther">
                                     <i class="bi-gear nav-icon"></i>
-                                    <span class="nav-link-title">Other</span>
+                                    <span class="nav-link-title">Settings</span>
                                 </a>
                                 <div id="navbarVerticalMenuPagesUsersMenuOther" data-bs-parent="#navbarVerticalMenuPagesMenu" class="nav-collapse collapse  @if(                                                                
-                                    Request::segment(3) == 'uploadAWB' || 
-                                    Request::segment(3) == 'pincode'
-                                    ) show @endif">   
+                                    Request::segment(3) == 'uploadAWB' ||  Request::segment(2) == 'payment-gateways' || Request::segment(3) == 'pincode' ) show @endif">   
                                     <a class="nav-link @if(Request::segment(3) == 'uploadAWB') active @else collapsed @endif" href="{{ route('courier.uploadAWB') }}">Upload Tracking</a>
+                                     <a class="nav-link @if(Request::segment(2) == 'payment-gateways') active @else collapsed @endif" href="{{ route('admin.payment-gateways.index') }}">Payment Gateway</a>  
                                     <!-- <a class="nav-link @if(Request::segment(3) == 'pincode') active @else collapsed @endif" href="{{ route('pincode_list') }}">Upload Pincodes</a> -->
                                         
                                                                       
                                 </div>
-                            </div>
+                                 
+                            </div>                           
                             <div class="nav-item">
                                 <a class="nav-link @if(Request::segment(2) == 'system-logs') active @else collapsed @endif"
                                     href="{{ route('system.logs') }}" data-placement="left">
