@@ -44,7 +44,7 @@
         <div class="col-sm-auto">
             <div class="d-flex gap-2">
                   <!-- <a class="btn btn-primary" href="javascript:;" data-bs-toggle="offcanvas" data-bs-target="#BulkShipOrders" aria-controls="BulkShipOrders"><i class="bi bi-truck"></i> Ship Order</a> -->
-                @if($order->status_code=='N')    
+                @if(Request::segment(1)=='seller' && $order->status_code=='N')    
                     <a href="{{ route('order_edit', $order->id) }}" class="btn btn-primary">{{ __('message.edit') }}</a>
                 @endif
                 <a href="javascript:history.back()" class="btn btn-light btn-sm"> <i class="bi bi-chevron-left"></i>{{__('message.back')}}</a>
