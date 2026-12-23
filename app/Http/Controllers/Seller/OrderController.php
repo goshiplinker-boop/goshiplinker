@@ -1297,6 +1297,7 @@ private function getOrderCounts($companyId, $filters, $tab)
     public function view(string $id)
     {
         $companyId = session("company_id");
+        $roleId = session('role_id');
         $order = Order::with([
             "orderProducts",
             "packages",
@@ -1309,9 +1310,12 @@ private function getOrderCounts($companyId, $filters, $tab)
             "trackingHistory",
             "courier",
             "status"
-        ])
-            ->where("company_id", $companyId)
-            ->findOrFail($id);
+        ]);
+        if($roleId==2){
+            $order =  $order->where("company_id", $companyId);
+
+        }           
+        $order =$order->findOrFail($id);
         $order_packages = $order->packages??[];
         $countries = Country::pluck('country_name', 'country_code'); 
         $states = State::pluck('name', 'state_code');
