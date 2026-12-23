@@ -2913,11 +2913,11 @@ private function getOrderCounts($companyId, $filters, $tab)
         DB::connection()->disableQueryLog();
 
         $selectedOrderIds = $request->input("selectedOrderIds", []);
-        $tab = $request->input("tab", '');
+        $tab = $request->input("tab", 'new');
         $filters = $request->all();      
        
         $queryFilters=[];
-        if($queryFilters){
+        if($tab){
             $queryFilters = $this->getcsvTabFilters($tab);
         }
         if (empty($tab) && empty($selectedOrderIds)) {
