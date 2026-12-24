@@ -44,10 +44,27 @@ class OrderExport implements FromQuery, WithMapping, WithHeadings, WithChunkRead
         $filters = $this->filters;    
         //\Log::info('Export Filters: ', $filters);    
         // Apply basic filters
+        // foreach ($this->queryFilters as $key => $value) {
+        //     is_array($value)
+        //         ? $query->whereIn($key, $value)
+        //         : $query->where($key, $value);
+        // }
         foreach ($this->queryFilters as $key => $value) {
-            is_array($value)
-                ? $query->whereIn($key, $value)
-                : $query->where($key, $value);
+
+            if ($key === 'current_status') {
+
+                $query->whereHas('shipmentInfo', function ($q) use ($value) {
+                    is_array($value)
+                        ? $q->whereIn('current_status', $value)
+                        : $q->where('current_status', $value);
+                });
+
+            } else {
+
+                is_array($value)
+                    ? $query->whereIn($key, $value)
+                    : $query->where($key, $value);
+            }
         }
         $query->whereNull('orders.deleted_at');
         $tab = $filters['tab'] ?? 'new';
@@ -242,16 +259,16 @@ class OrderExport implements FromQuery, WithMapping, WithHeadings, WithChunkRead
         $query->orderBy('orders.channel_order_date', 'desc');
 
         // Load relationships
-        $query->with([
-            'orderProducts',
-            'orderTotals',
-            'shipmentInfo.courierSetting.courier',
-            'rtoRecommendation',
-            'manifestOrders',
-            'manifests',
-            'channelSetting',
-            'company',
-        ]);
+        // $query->with([
+        //     'orderProducts',
+        //     'orderTotals',
+        //     'shipmentInfo.courierSetting.courier',
+        //     'rtoRecommendation',
+        //     'manifestOrders',
+        //     'manifests',
+        //     'channelSetting',
+        //     'company',
+        // ]);
 
         return $query;
     }
