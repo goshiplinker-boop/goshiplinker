@@ -259,16 +259,16 @@ class OrderExport implements FromQuery, WithMapping, WithHeadings, WithChunkRead
         $query->orderBy('orders.channel_order_date', 'desc');
 
         // Load relationships
-        $query->with([
-            'orderProducts',
-            'orderTotals',
-            'shipmentInfo.courierSetting.courier',
-            'rtoRecommendation',
-            'manifestOrders',
-            'manifests',
-            'channelSetting',
-            'company',
-        ]);
+        // $query->with([
+        //     'orderProducts',
+        //     'orderTotals',
+        //     'shipmentInfo.courierSetting.courier',
+        //     'rtoRecommendation',
+        //     'manifestOrders',
+        //     'manifests',
+        //     'channelSetting',
+        //     'company',
+        // ]);
 
         return $query;
     }
