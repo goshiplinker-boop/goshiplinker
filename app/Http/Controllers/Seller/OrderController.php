@@ -2910,10 +2910,10 @@ private function getOrderCounts($companyId, $filters, $tab)
             DB::reconnect();
         }
 
-        DB::connection()->disableQueryLog();
+        //DB::connection()->disableQueryLog();
 
         $selectedOrderIds = $request->input("selectedOrderIds", []);
-        $tab = $request->input("tab", 'new');
+        $tab = $request->input("tab", '');
         $filters = $request->all();      
        
         $queryFilters=[];
